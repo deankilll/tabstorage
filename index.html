@@ -103,6 +103,11 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .k.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc-ink)}
 .k.n{font-size:21px;font-weight:500}
 .k.alt{background:var(--key2)}
+.zd>.k{background:light-dark(#EEEDFE,#26215C);border-color:light-dark(#AFA9EC,#534AB7);color:light-dark(#3C3489,#CECBF6)}
+.zf>.k{background:light-dark(#E1F5EE,#04342C);border-color:light-dark(#5DCAA5,#0F6E56);color:light-dark(#085041,#9FE1CB)}
+.k.ze{background:light-dark(#FAEEDA,#412402);border-color:light-dark(#EF9F27,#854F0B);color:light-dark(#633806,#FAC775)}
+.k.k.on{background:var(--acc-soft);border-color:var(--acc);color:var(--acc-ink);box-shadow:inset 0 0 0 1px var(--acc)}
+.chk{display:flex;align-items:center;gap:4px;font-size:13px}
 .k.play{background:var(--acc);border-color:var(--acc);color:#fff}
 .k .mg{font-size:24px;position:relative;top:5px}
 .k .mg.rest{top:1px}
@@ -129,7 +134,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <button class="k alt" id="kKeys" aria-label="הסתר מקלדת"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></button>
 </div>
 <div class="keys">
-<div class="r9" id="rowDur">
+<div class="r9 zd" id="rowDur">
 <button class="k" data-dur="1" aria-label="שלמה"><i class="mg">&#xE1D2;</i></button>
 <button class="k" data-dur="2" aria-label="חצי"><i class="mg">&#xE1D3;</i></button>
 <button class="k" data-dur="4" aria-label="רבע"><i class="mg">&#xE1D5;</i></button>
@@ -140,7 +145,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <button class="k" id="kTrip" aria-label="טריולה"><b style="font-size:16px">3</b></button>
 <button class="k" id="kRest" aria-label="הפסקה"><i class="mg rest">&#xE4E5;</i></button>
 </div>
-<div class="r9" id="rowFx">
+<div class="r9 zf" id="rowFx">
 <button class="k" data-fx="h">h/p</button>
 <button class="k" data-pop="sl">slide</button>
 <button class="k" id="kBend">bend</button>
@@ -153,14 +158,14 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 </div>
 <div class="r6">
 <button class="k n" data-d="1">1</button><button class="k n" data-d="2">2</button><button class="k n" data-d="3">3</button><button class="k n" data-d="4">4</button><button class="k n" data-d="5">5</button>
-<button class="k alt" id="kDel" aria-label="מחק"><svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button>
+<button class="k alt ze" id="kDel" aria-label="מחק"><svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button>
 <button class="k n" data-d="6">6</button><button class="k n" data-d="7">7</button><button class="k n" data-d="8">8</button><button class="k n" data-d="9">9</button><button class="k n" data-d="0">0</button>
-<button class="k alt" id="kIns" aria-label="הוסף פעמה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-<button class="k alt" id="kUndo" aria-label="בטל"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
-<button class="k alt" id="kRedo" aria-label="שחזר"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+<button class="k alt ze" id="kIns" aria-label="הוסף פעמה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<button class="k alt ze" id="kUndo" aria-label="בטל"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+<button class="k alt ze" id="kRedo" aria-label="שחזר"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
 <button class="k alt s2" id="kUp" aria-label="מיתר למעלה"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-<button class="k alt" id="kChord" aria-label="אקורד"><b style="font-size:14px">Am</b></button>
-<button class="k alt" id="kMore" aria-label="עוד"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
+<button class="k alt ze" id="kChord" aria-label="אקורד"><span class="chk"><svg viewBox="0 0 16 20" aria-hidden="true" style="width:15px;height:19px;stroke-width:1.3"><path d="M2 3h12M2 3v15M6 3v15M10 3v15M14 3v15M2 8h12M2 13h12M2 18h12"/><circle cx="10" cy="10.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="6" cy="15.5" r="1.9" fill="currentColor" stroke="none"/></svg><b>אקורד</b></span></button>
+<button class="k alt ze" id="kMore" aria-label="עוד"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
 <button class="k alt s2" id="kPrev" aria-label="אחורה"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
 <button class="k alt s2" id="kDown" aria-label="מיתר למטה"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
 <button class="k alt s2" id="kNext" aria-label="קדימה"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -220,7 +225,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.10';
+const VERSION='v1.0.11';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
