@@ -52,7 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <button class="chip" id="bTempo"><span class="mg sm">&#xE1D5;</span><span id="tempoTxt">=100</span></button>
 <button class="chip" id="bTun"><span id="tunTxt" dir="ltr">Standard</span></button>
 <button class="chip" id="bCapo"><span id="capoTxt">בלי קאפו</span></button>
-<button class="chip" id="bTr" aria-label="טרנספוז" title="טרנספוז"><span dir="ltr" style="font-weight:700;letter-spacing:1px">♭♯</span></button>
+<button class="chip" id="bTr" aria-label="טרנספוז" title="טרנספוז"><span dir="ltr" style="font-weight:700;letter-spacing:1px">♭♯</span><b id="trTxt" dir="ltr" hidden></b></button>
 <button class="chip" id="bBar"><span id="barTxt">תיבה 1</span><i class="dot" id="barDot" hidden></i></button>
 </div>
 
@@ -220,7 +220,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.9';
+const VERSION='v1.0.10';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
@@ -344,7 +344,7 @@ function atSettings(){return {core:{smuflFontSources:FONT_SRC,fontDirectory:null
   notation:{elements:elems({title:true}),rhythmHeight:46},
   player:{playerMode:'EnabledSynthesizer',enableCursor:true,enableUserInteraction:false,scrollElement:sheet,scrollOffsetY:-40}};}
 function initAT(){
-  api=new alphaTab.AlphaTabApi(atEl,atSettings());
+  api=new alphaTab.AlphaTabApi(atEl,atSettings());chordFont(api);
   api.renderFinished.on(()=>{rendered=true;$('loading').hidden=true;drawCursor(false);});
   api.postRenderFinished.on(()=>{drawCursor(firstDraw?(firstDraw=false,false):true);drawSel();});
   api.error.on(e=>console.error('alphaTab',e));
@@ -541,7 +541,7 @@ function insBeat(){snap();curBar().b.splice(cur.beat,0,newBeat(curBeat().d,curBe
 
 /* ---------- UI refresh ---------- */
 function ui(){
-  $('tunTxt').textContent=tuningName(song);$('capoTxt').textContent=song.capo?'קאפו '+song.capo:'בלי קאפו';$('tempoTxt').textContent='='+song.tempo;
+  $('tunTxt').textContent=tuningName(song);$('capoTxt').textContent=song.capo?'קאפו '+song.capo:'בלי קאפו';$('tempoTxt').textContent='='+song.tempo;{const t=$('trTxt');t.hidden=!song.tr;t.textContent=song.tr?(song.tr>0?'+':'')+song.tr:'';}
   const b=curBar();const fill=barFill(b),cap=barCap(b);
   const unit=TPQ*4/b.ts[1],fu=Math.round(fill/unit*100)/100;$('barTxt').textContent=S.bar+' '+(cur.bar+1)+' · '+(Math.abs(fill-cap)<1?b.ts.join('/'):fu+'/'+b.ts[0]);
   $('barDot').hidden=Math.abs(fill-cap)<1;
@@ -676,6 +676,7 @@ function tsDlg(i){if(typeof i!=='number')i=cur.bar;const ts=[...song.bars[i].ts]
     b.append(h('p',{class:'note',text:'המשקל חל מהתיבה הזו עד השינוי הבא. תיבות חדשות ממשיכות במשקל האחרון.'}));
     b.append(h('div',{class:'btns'},h('button',{class:'bt pri',text:'אישור',on:{click:()=>{snap();setTsFrom(i,ts);changed();closeDlg();}}})));
   });}
+function chordFont(a){try{a.settings.display.resources.elementFonts.set(16,new alphaTab.model.Font('Arial',16,0,1));}catch(e){}}
 /* transpose */
 const MAJ_SP=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],MIN_SP=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
 const SH_SP=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL_SP=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -695,12 +696,13 @@ function transpose(beats,k,doCh){const tun=tuningOf(song).map(midi);let moved=0,
 function trDlg(){closeCtx();closePop();const r=sel?selRange():null;let k=0,doCh=true,scope=r?'sel':'all';
   openDlg('טרנספוז',b=>{
     const out=v=>'\u2066'+(v>0?'+':'')+v+'\u2069';
+    if(song.tr)b.append(h('div',{class:'fld'},h('span',{text:'מוזז כרגע'}),h('div',{style:'display:flex;gap:8px;align-items:center'},h('b',{text:out(song.tr)}),h('button',{class:'bt',text:'החזר למקור',on:{click:()=>{const z=-song.tr;snap();transpose(song.bars.flatMap(x=>x.b),z,true);delete song.tr;changed();closeDlg();toast('הוחזר למקור');}}}))));
     b.append(h('div',{class:'fld'},h('span',{text:'חצאי טונים'}),stepper(0,-12,12,1,v=>{k=v;},out)));
     if(r){const seg=h('div',{class:'seg'});const dr=()=>seg.replaceChildren(...[['all','כל השיר'],['sel','הבחירה']].map(([x,l])=>h('button',{text:l,class:scope===x?'on':'',on:{click:()=>{scope=x;dr();}}})));dr();b.append(h('div',{class:'fld'},h('span',{text:'מה להזיז'}),seg));}
     b.append(h('div',{class:'fld'},h('span',{text:'גם שמות אקורדים'}),swtch(doCh,v=>{doCh=v;})));
     b.append(h('div',{class:'btns'},h('button',{class:'bt pri',text:'אישור',on:{click:()=>{if(!k){closeDlg();return;}snap();
-      const beats=scope==='sel'?targets():song.bars.flatMap(x=>x.b);const res=transpose(beats,k,doCh);changed();closeDlg();
-      toast(res.lost?res.lost+' תווים מחוץ לטווח הגיטרה':res.moved?res.moved+' תווים עברו מיתר':'הוזז '+out(k));}}})));
+      const beats=scope==='sel'?targets():song.bars.flatMap(x=>x.b);const res=transpose(beats,k,doCh);if(scope==='all'){const t=(((song.tr||0)+k)%12+12)%12;song.tr=t>6?t-12:t;if(!song.tr)delete song.tr;}changed();closeDlg();
+      toast((res.lost?res.lost+' תווים מחוץ לטווח הגיטרה · ':res.moved?res.moved+' תווים עברו מיתר · ':'')+'הוזז '+out(k)+(song.tr?' · סה״כ '+out(song.tr):''));}}})));
   });}
 /* chord names */
 function chordDlg(){closeCtx();closePop();const bt=curBeat();let val=bt.ch||'';
@@ -847,7 +849,7 @@ function renderEx(tex,o){return new Promise((res,rej)=>{
       const bl=ea.renderer.boundsLookup;const sys=bl?bl.staffSystems.map(s=>({y:s.realBounds.y*k,h:s.realBounds.h*k})):[];
       const W=Math.ceil(sr.width*k),H=Math.ceil(sr.height*k);
       parts.forEach(p=>host.append(p.c));ea.destroy();box.remove();res({parts,sys,W,H});}catch(e){rej(e);}}));});
-  ea.tex(tex);});}
+  chordFont(ea);ea.tex(tex);});}
 function compose(r,y0,y1,maxPx){y0=y0||0;y1=y1||r.H;const h0=y1-y0;let f=1;if(maxPx&&r.W*h0>maxPx)f=Math.sqrt(maxPx/(r.W*h0));
   const o=document.createElement('canvas');o.width=Math.max(1,Math.round(r.W*f));o.height=Math.max(1,Math.round(h0*f));const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);
   g.setTransform(f,0,0,f,0,0);r.parts.forEach(p=>{if(p.y+p.c.height<y0||p.y>y1)return;g.drawImage(p.c,p.x,p.y-y0);});return o;}
@@ -933,10 +935,10 @@ async function zipStream(u,dir){const T=dir==='c'?CompressionStream:Decompressio
 function packSong(sg,from,to){
   const nb=n=>{const o={};for(const k in n){if(n[k]!==false&&n[k]!=null)o[k]=n[k];}return o;};
   const bars=[];for(let i=from;i<=to;i++){const b=sg.bars[i];const o={s:b.ts,b:b.b.map(bt=>{const x={d:bt.d};if(bt.dot)x.o=1;if(bt.tu)x.u=1;if(bt.r)x.r=1;if(bt.ch)x.ch=bt.ch;const ks=Object.keys(bt.n);if(ks.length){x.n={};ks.forEach(k=>x.n[k]=nb(bt.n[k]));}return x;})};if(b.ro)o.ro=1;if(b.rc)o.rc=b.rc;bars.push(o);}
-  return {v:1,t:sg.title,st:sg.sub||undefined,a:sg.art||undefined,sh:[sg.showTempo===false?0:1,sg.showTuning===false?0:1],tm:sg.tmode||undefined,ct:sg.tuning==='custom'?sg.ct:undefined,m:sg.tempo,g:sg.tuning,c:sg.capo||0,b:bars};}
+  return {v:1,t:sg.title,st:sg.sub||undefined,a:sg.art||undefined,sh:[sg.showTempo===false?0:1,sg.showTuning===false?0:1],tm:sg.tmode||undefined,ct:sg.tuning==='custom'?sg.ct:undefined,m:sg.tempo,g:sg.tuning,c:sg.capo||0,tr:(from===0&&to===sg.bars.length-1&&sg.tr)||undefined,b:bars};}
 function unpackSong(p){
   if(!p||p.v!==1||!Array.isArray(p.b)||!p.b.length)throw new Error('bad');
-  const sg=newSong(String(p.t||S.newSong).slice(0,60));sg.tempo=Math.min(300,Math.max(30,+p.m||100));sg.tuning=TUNINGS.some(t=>t.id===p.g)?p.g:(p.g==='custom'&&Array.isArray(p.ct)&&p.ct.length===6&&p.ct.every(x=>NOTE_RE.test(x))?(sg.ct=p.ct.slice(),'custom'):'std');if(['full','name','changed','off'].includes(p.tm))sg.tmode=p.tm;sg.capo=Math.min(12,Math.max(0,+p.c||0));if(p.st)sg.sub=String(p.st).slice(0,80);if(p.a)sg.art=String(p.a).slice(0,60);if(Array.isArray(p.sh)){sg.showTempo=p.sh[0]!==0;sg.showTuning=p.sh[1]!==0;}
+  const sg=newSong(String(p.t||S.newSong).slice(0,60));sg.tempo=Math.min(300,Math.max(30,+p.m||100));sg.tuning=TUNINGS.some(t=>t.id===p.g)?p.g:(p.g==='custom'&&Array.isArray(p.ct)&&p.ct.length===6&&p.ct.every(x=>NOTE_RE.test(x))?(sg.ct=p.ct.slice(),'custom'):'std');if(['full','name','changed','off'].includes(p.tm))sg.tmode=p.tm;sg.capo=Math.min(12,Math.max(0,+p.c||0));if(p.st)sg.sub=String(p.st).slice(0,80);if(p.a)sg.art=String(p.a).slice(0,60);if(Array.isArray(p.sh)){sg.showTempo=p.sh[0]!==0;sg.showTuning=p.sh[1]!==0;}{const t=parseInt(p.tr);if(t>=-6&&t<=6&&t)sg.tr=t;}
   const DUR=[1,2,4,8,16,32],FX={h:1,v:1,pm:1,lr:1,x:1,t:1},SL=['sl','ss','sib','sod'],HM=['nh','ah','ph'];
   sg.bars=p.b.slice(0,400).map(b=>{const ts=Array.isArray(b.s)?[Math.min(15,Math.max(1,+b.s[0]||4)),[2,4,8,16].includes(+b.s[1])?+b.s[1]:4]:[4,4];
     const beats=(Array.isArray(b.b)?b.b:[]).slice(0,64).map(x=>{const bt={d:DUR.includes(+x.d)?+x.d:4,dot:!!x.o,tu:!!x.u,r:!!x.r,n:{}};if(x.ch)bt.ch=String(x.ch).slice(0,16);
