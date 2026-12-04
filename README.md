@@ -1,0 +1,13 @@
+# TabStorage
+
+עורך טאבים בסגנון Guitar Pro לטלפון ולמחשב: טאב עם קצב, ניגון, ייצוא של תיבות נבחרות (תמונה, PDF, Guitar Pro, MIDI, טקסט) ושיתוף טאב בתוך קישור.
+
+נוצר על ידי דין קילשטיין.
+
+קישור לטאב נראה כך: `https://deankilll.github.io/tabstorage/#tab-...`. כל התוכן נמצא בתוך הקישור עצמו. מי שפותח אותו מקבל את הטאב כשיר חדש בדפדפן שלו.
+
+## Third-party parts
+
+- alphaTab 1.9.0 (MPL-2.0), https://github.com/CoderLine/alphaTab. `alphaTab.min.js` is the published build with two small patches: Html5Canvas keeps a scratch 2D context outside beginRender/endRender (so bend skylines can be measured in the canvas engine), and tab rhythm stems start below the staff. See `licenses/alphaTab-LICENSE.txt`.
+- Bravura music font (SIL Open Font License), embedded in `font.js`. See `licenses/Bravura-OFL.txt`.
+- Sonivox soundfont shipped with alphaTab (Apache-2.0), embedded in `soundfont.js`. See `licenses/sonivox-soundfont-LICENSE.txt`.
