@@ -218,7 +218,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.7';
+const VERSION='v1.0.8';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
@@ -332,7 +332,7 @@ function songTex(sg,o={}){
     s+=m+b.b.map(beatTex).join(' ')+' |\n';}
   return s;
 }
-function elems(o){return new Map([[NE.ScoreTitle,!!o.title],[NE.ScoreSubTitle,!!o.title],[NE.ScoreArtist,!!o.title],[NE.ScoreAlbum,!!headTun(song)],[NE.ScoreWords,!!song.capo],[NE.EffectCapo,false],[NE.ScoreMusic,false],[NE.ScoreWordsAndMusic,false],[NE.EffectDynamics,false],[NE.TrackNames,false],[NE.EffectTempo,song.showTempo!==false],[NE.GuitarTuning,!!tuningText(song)&&tmodeOf(song)==='full']]);}
+function elems(o){return new Map([[NE.ScoreTitle,!!o.title],[NE.ScoreSubTitle,!!o.title],[NE.ScoreArtist,!!o.title],[NE.ScoreAlbum,!!headTun(song)],[NE.ScoreWords,!!song.capo],[NE.EffectCapo,false],[NE.ScoreMusic,false],[NE.ScoreWordsAndMusic,false],[NE.EffectDynamics,false],[NE.TrackNames,false],[NE.EffectTempo,o.tempo!==undefined?o.tempo:song.showTempo!==false],[NE.GuitarTuning,!!tuningText(song)&&tmodeOf(song)==='full']]);}
 
 /* ---------- alphaTab main view ---------- */
 const atEl=$('at'),sheet=$('sheet');
@@ -574,7 +574,12 @@ function startPlay(){
   if(!resumeOK){const sc=api.score&&api.score.tracks[0].staves[0].bars[cur.bar];const bt=sc&&sc.voices[0].beats[cur.beat];if(bt)api.tickPosition=bt.absolutePlaybackStart;}
   resumeOK=false;api.play();
 }
-function warmAudio(){try{const o=api&&api.player&&api.player.output;if(o&&o.activate)o.activate();}catch(e){}}
+let silentEl=null;
+function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,44100,true);v.setUint32(28,88200,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
+function unmuteIOS(){if(silentEl)return;try{silentEl=document.createElement('audio');silentEl.setAttribute('x-webkit-airplay','deny');silentEl.preload='auto';silentEl.loop=true;silentEl.playsInline=true;silentEl.src=silentWav();const p=silentEl.play();if(p&&p.catch)p.catch(()=>{silentEl=null;});}catch(e){silentEl=null;}}
+function warmAudio(){unmuteIOS();try{const o=api&&api.player&&api.player.output;if(o&&o.activate)o.activate();}catch(e){}}
 function togglePlay(){
   closePop();warmAudio();
   if(isPlaying()){api.pause();resumeOK=true;return;}
@@ -805,7 +810,7 @@ function renderEx(tex,o){return new Promise((res,rej)=>{
   host.style.width=(o.layout==='line'?Math.round(9000/DPR):Math.round(720*EX_SC))+'px';
   const ea=new alphaTab.AlphaTabApi(box,{core:{smuflFontSources:FONT_SRC,fontDirectory:null,engine:'html5',useWorkers:false,enableLazyLoading:false},
     display:{staveProfile:o.notation?'ScoreTab':'Tab',layoutMode:o.layout==='line'?'Horizontal':'Page',scale:EX_SC,padding:[16,16,16,16],firstSystemPaddingTop:22,effectBandPaddingBottom:14,notationStaffPaddingTop:14},
-    notation:{elements:elems({title:o.title}),rhythmHeight:46,rhythmMode:o.rhythm===false?0:3},player:{playerMode:'Disabled'}});
+    notation:{elements:elems({title:o.title,tempo:o.tempo}),rhythmHeight:46,rhythmMode:o.rhythm===false?0:3},player:{playerMode:'Disabled'}});
   let done=false;const to=setTimeout(()=>{if(!done){done=true;try{ea.destroy();}catch(e){}rej(new Error('timeout'));}},20000);
   ea.renderFinished.on(()=>{if(done)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(done)return;done=true;clearTimeout(to);
     try{const surf=box.querySelector('.at-surface')||box;const sr=surf.getBoundingClientRect();const cs=[...box.querySelectorAll('canvas')];
@@ -936,7 +941,7 @@ async function copyText(t,okMsg,box){
 
 /* ---------- export dialog ---------- */
 function exportDlg(f0,t0){
-  stopPlay();closeCtx();const N=song.bars.length;let from=typeof f0==='number'?f0:cur.bar,to=typeof t0==='number'?t0:cur.bar,layout='line',title=false,rhythm=true,busy=0,last=null,linkUrl=null,linkId=0;
+  stopPlay();closeCtx();const N=song.bars.length;let from=typeof f0==='number'?f0:cur.bar,to=typeof t0==='number'?t0:cur.bar,layout='line',title=false,rhythm=true,tempo=song.showTempo!==false,busy=0,last=null,linkUrl=null,linkId=0;
   openDlg(S.export,b=>{
     const prevBox=h('div',{class:'prev'},h('span',{text:S.making}));
     const fromS=h('div');const toS=h('div');
@@ -951,13 +956,14 @@ function exportDlg(f0,t0){
     b.append(h('div',{class:'fld'},h('span',{text:S.layout}),lay));
     b.append(h('div',{class:'fld'},h('span',{text:S.showTitle}),swtch(title,v=>{title=v;refresh();})));
     b.append(h('div',{class:'fld'},h('span',{text:'קצב מתחת לטאב'}),swtch(rhythm,v=>{rhythm=v;refresh();})));
+    b.append(h('div',{class:'fld'},h('span',{text:'טמפו'}),swtch(tempo,v=>{tempo=v;refresh();})));
     b.append(prevBox);
     b.append(h('p',{class:'note',text:S.imgNote}));
     const act=(t,f,pri)=>h('button',{class:'bt'+(pri?' pri':''),text:t,on:{click:f}});
     const base=()=>safeName(song.title)+(from===0&&to===N-1?'':' '+(from===to?(from+1):(from+1)+'-'+(to+1)));
     b.append(h('div',{class:'btns'},
       act(S.png,async()=>{const r=last||await make();if(r)saveFile(base()+'.png',await toBlob(r.img,'image/png'));},true),
-      act(S.pdf,async()=>{toast(S.making);const r=await renderEx(tex(),{layout:'page',notation:db.set.notation,title:true,rhythm});saveFile(base()+'.pdf',await pdfFrom(r));}),
+      act(S.pdf,async()=>{toast(S.making);const r=await renderEx(tex(),{layout:'page',notation:db.set.notation,title:true,rhythm,tempo});saveFile(base()+'.pdf',await pdfFrom(r));}),
       act(S.gp,async()=>{const sc=scoreOf();const d=new alphaTab.exporter.Gp7Exporter().export(sc,new alphaTab.Settings());if(await hasDl())saveFile(base()+' Guitar Pro.zip',zip([{name:base()+'.gp',data:d}]));else saveFile(base()+'.gp',d);}),
       act(S.midi,async()=>{const sc=scoreOf();const mf=new alphaTab.midi.MidiFile();mf.format=1;const hd=new alphaTab.midi.AlphaSynthMidiFileHandler(mf,true);new alphaTab.midi.MidiFileGenerator(sc,new alphaTab.Settings(),hd).generate();const md=mf.toBinary();if(await hasDl())saveFile(base()+' MIDI.zip',zip([{name:base()+'.mid',data:md}]));else saveFile(base()+'.mid',md);}),
       act(S.text,()=>textDlg(from,to)),
@@ -967,7 +973,7 @@ function exportDlg(f0,t0){
     const tex=()=>songTex(song,{from,to,notation:db.set.notation,title});
     const scoreOf=()=>{const st=new alphaTab.Settings();const im=new alphaTab.importer.AlphaTexImporter();im.initFromString(songTex(song,{from,to,notation:db.set.notation,title:true}),st);return im.readScore();};
     async function make(){const id=++busy;prevBox.replaceChildren(h('span',{text:S.making}));
-      try{const r=await renderEx(tex(),{layout,notation:db.set.notation,title,rhythm});if(id!==busy)return null;
+      try{const r=await renderEx(tex(),{layout,notation:db.set.notation,title,rhythm,tempo});if(id!==busy)return null;
         const full=compose(r,0,r.H,14e6);clearEx();const img=layout==='line'?trim(full,Math.round(18*EX_K)):trimBottom(full,Math.round(18*EX_K));
         const url=img.toDataURL('image/png');prevBox.replaceChildren(h('img',{src:url,alt:'תצוגה מקדימה'}));last={img};return last;}
       catch(e){console.error(e);prevBox.replaceChildren(h('span',{text:S.dlFail}));return null;}}
