@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .chip.acc{background:var(--acc);border-color:var(--acc);color:#fff}
 .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
 .chip svg{width:18px;height:18px}
-.songbar{justify-content:center}
+.songbar{justify-content:safe center}
 </style>
 <div id="app">
 <header class="top">
@@ -52,6 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <button class="chip" id="bTempo"><span class="mg sm">&#xE1D5;</span><span id="tempoTxt">=100</span></button>
 <button class="chip" id="bTun"><span id="tunTxt" dir="ltr">Standard</span></button>
 <button class="chip" id="bCapo"><span id="capoTxt">בלי קאפו</span></button>
+<button class="chip" id="bTr" aria-label="טרנספוז" title="טרנספוז"><span dir="ltr" style="font-weight:700;letter-spacing:1px">♭♯</span></button>
 <button class="chip" id="bBar"><span id="barTxt">תיבה 1</span><i class="dot" id="barDot" hidden></i></button>
 </div>
 
@@ -115,6 +116,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 @media (min-width:900px){.k{height:46px}.r9 .k{height:42px}#sheet{padding:18px 18px 30px}}
 @media (max-height:760px) and (min-width:700px){.k,.tp .k{height:36px}.r9 .k{height:34px}.dockin,.keys{gap:3px}.spd .k{height:32px}}
 .nokeys .keys{display:none}
+@media (max-width:430px){.songbar .chip{padding:0 9px;font-size:13px}.songbar{gap:4px;padding:6px 4px}}
 @media (max-width:380px){.tl .chip span{display:none}.tl .chip{padding:0 9px}.songbar .chip{padding:0 9px;font-size:13px}.songbar{gap:4px}.tp{grid-template-columns:44px 38px 38px 38px minmax(0,1fr) 38px;gap:4px}.spd .k{width:28px}.spd output{min-width:38px}}
 </style>
 <div id="dock"><div class="dockin">
@@ -218,7 +220,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.8';
+const VERSION='v1.0.9';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
@@ -571,7 +573,7 @@ function loadSF(){if(sfState)return;sfState=1;const s=document.createElement('sc
 let resumeOK=false;
 function startPlay(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
-  if(!resumeOK){const sc=api.score&&api.score.tracks[0].staves[0].bars[cur.bar];const bt=sc&&sc.voices[0].beats[cur.beat];if(bt)api.tickPosition=bt.absolutePlaybackStart;}
+  if(!resumeOK)api.tickPosition=0;
   resumeOK=false;api.play();
 }
 let silentEl=null;
@@ -673,6 +675,32 @@ function tsDlg(i){if(typeof i!=='number')i=cur.bar;const ts=[...song.bars[i].ts]
     show();
     b.append(h('p',{class:'note',text:'המשקל חל מהתיבה הזו עד השינוי הבא. תיבות חדשות ממשיכות במשקל האחרון.'}));
     b.append(h('div',{class:'btns'},h('button',{class:'bt pri',text:'אישור',on:{click:()=>{snap();setTsFrom(i,ts);changed();closeDlg();}}})));
+  });}
+/* transpose */
+const MAJ_SP=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],MIN_SP=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+const SH_SP=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL_SP=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const pcOf=r=>((NM[r[0]]+(r[1]==='#'?1:r[1]==='b'?-1:0))%12+12)%12;
+function trChord(ch,k){const m=/^([A-G](?:#|b)?)([^/]*)(?:\/([A-G](?:#|b)?))?$/.exec(ch||'');if(!m)return ch;
+  const minor=/^m(?!aj)/.test(m[2]);const pc=(pcOf(m[1])+k+120)%12;const root=(minor?MIN_SP:MAJ_SP)[pc];
+  let out=root+m[2];if(m[3]){const flat=root.includes('b')||(minor?['D','G','C','F']:['F']).includes(root);out+='/'+(flat?FL_SP:SH_SP)[(pcOf(m[3])+k+120)%12];}return out;}
+function transpose(beats,k,doCh){const tun=tuningOf(song).map(midi);let moved=0,lost=0;
+  beats.forEach(bt=>{if(doCh&&bt.ch)bt.ch=trChord(bt.ch,k);if(bt.r)return;
+    const old=Object.entries(bt.n).map(([st,n])=>({st:+st,n,p:tun[+st-1]+n.f+k}));if(!old.length)return;
+    const nn={};old.sort((a,b)=>b.p-a.p);
+    old.forEach(o=>{let st=o.st,f=o.p-tun[st-1];
+      if(f<0||f>24||nn[st]){const c=tun.map((t,i)=>({st:i+1,f:o.p-t})).filter(x=>x.f>=0&&x.f<=24&&!nn[x.st]).sort((a,b)=>Math.abs(a.st-o.st)-Math.abs(b.st-o.st));
+        if(c.length){st=c[0].st;f=c[0].f;moved++;}else{lost++;f=o.n.f;if(nn[st])return;}}
+      o.n.f=f;nn[st]=o.n;});
+    bt.n=nn;});return {moved,lost};}
+function trDlg(){closeCtx();closePop();const r=sel?selRange():null;let k=0,doCh=true,scope=r?'sel':'all';
+  openDlg('טרנספוז',b=>{
+    const out=v=>'\u2066'+(v>0?'+':'')+v+'\u2069';
+    b.append(h('div',{class:'fld'},h('span',{text:'חצאי טונים'}),stepper(0,-12,12,1,v=>{k=v;},out)));
+    if(r){const seg=h('div',{class:'seg'});const dr=()=>seg.replaceChildren(...[['all','כל השיר'],['sel','הבחירה']].map(([x,l])=>h('button',{text:l,class:scope===x?'on':'',on:{click:()=>{scope=x;dr();}}})));dr();b.append(h('div',{class:'fld'},h('span',{text:'מה להזיז'}),seg));}
+    b.append(h('div',{class:'fld'},h('span',{text:'גם שמות אקורדים'}),swtch(doCh,v=>{doCh=v;})));
+    b.append(h('div',{class:'btns'},h('button',{class:'bt pri',text:'אישור',on:{click:()=>{if(!k){closeDlg();return;}snap();
+      const beats=scope==='sel'?targets():song.bars.flatMap(x=>x.b);const res=transpose(beats,k,doCh);changed();closeDlg();
+      toast(res.lost?res.lost+' תווים מחוץ לטווח הגיטרה':res.moved?res.moved+' תווים עברו מיתר':'הוזז '+out(k));}}})));
   });}
 /* chord names */
 function chordDlg(){closeCtx();closePop();const bt=curBeat();let val=bt.ch||'';
@@ -1016,7 +1044,7 @@ const SPD=[25,50,60,70,75,80,90,100,110,125,150];
 on('kSlow',()=>{const i=SPD.indexOf(db.set.speed);db.set.speed=SPD[Math.max(0,(i<0?7:i)-1)];save();applyPlayerSettings();ui();});
 on('kFast',()=>{const i=SPD.indexOf(db.set.speed);db.set.speed=SPD[Math.min(SPD.length-1,(i<0?7:i)+1)];save();applyPlayerSettings();ui();});
 on('kKeys',()=>{db.set.keys=db.set.keys===false;save();ui();drawCursor(false);});
-on('bLib',libDlg);on('bSet',setDlg);on('bTempo',tempoDlg);on('bTun',tuningDlg);on('bCapo',capoDlg);on('bBar',barDlg);on('bExport',()=>exportDlg(sel?selRange().s.bar:undefined,sel?selRange().e.bar:undefined));
+on('bLib',libDlg);on('bSet',setDlg);on('bTempo',tempoDlg);on('bTun',tuningDlg);on('bCapo',capoDlg);on('bTr',trDlg);on('bBar',barDlg);on('bExport',()=>exportDlg(sel?selRange().s.bar:undefined,sel?selRange().e.bar:undefined));
 document.addEventListener('keydown',e=>{
   if(!ov.hidden||!$('ask').hidden){if(e.key==='Escape'){$('ask').hidden=true;closeDlg();}return;}
   if(e.target.closest&&e.target.closest('input,select,textarea'))return;
@@ -1039,7 +1067,7 @@ document.addEventListener('keydown',e=>{
 $('ver').textContent=VERSION;
 load();initAT();render();ui();checkHash();cloudInit();
 setTimeout(loadSF,1200);
-window.__tab={get sel(){return sel},copySel,paste,selectAll,cloudSync,setCloud:c=>{cloud=c},get db(){return db},shareName,readShare,checkHash,diag:()=>({sf:sfState,ready:api.isReadyForPlayback,state:api.playerState}),renderEx,get song(){return song},get cur(){return cur},set cur(v){cur=v;moved()},api:()=>api,songTex,textTab,next,typeDigit};
+window.__tab={trChord,transpose,trDlg,get sel(){return sel},copySel,paste,selectAll,cloudSync,setCloud:c=>{cloud=c},get db(){return db},shareName,readShare,checkHash,diag:()=>({sf:sfState,ready:api.isReadyForPlayback,state:api.playerState}),renderEx,get song(){return song},get cur(){return cur},set cur(v){cur=v;moved()},api:()=>api,songTex,textTab,next,typeDigit};
 }
 </script>
 </body>
