@@ -252,7 +252,8 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.14';
+const VERSION='v1.0.15';
+const STUDENT=new URLSearchParams(location.search).has('student');
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
@@ -898,12 +899,13 @@ function libDlg(){openDlg(S.library,b=>{
       h('button',{class:'ib','aria-label':S.dup,on:{click:()=>{const c=clone(sg);c.id=uid();c.title=sg.title+' 2';c.upd=Date.now();db.songs.push(c);save();libDlg();}}},svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>')),
       h('button',{class:'ib','aria-label':S.del,on:{click:async()=>{if(!await ask(S.delQ.replace('%s',sg.title),S.del))return;db.songs=db.songs.filter(x=>x.id!==sg.id);(db.tomb=db.tomb||[]).push({id:sg.id,upd:Date.now()});if(!db.songs.length)db.songs.push(newSong());if(sg.id===song.id)openSong(db.songs[0].id);save();libDlg();}}},svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>')));
     list.append(li);});
-  b.append(h('div',{class:'btns',style:'margin:0 0 8px'},h('button',{class:'bt pri',text:S.newS,on:{click:()=>{const s=newSong();db.songs.push(s);openSong(s.id);closeDlg();}}})));
+  if(!STUDENT)b.append(h('div',{class:'btns',style:'margin:0 0 8px'},h('button',{class:'bt pri',text:S.newS,on:{click:()=>{const s=newSong();db.songs.push(s);openSong(s.id);closeDlg();}}})));
   b.append(list);
-  b.append(h('div',{class:'btns'},
+  if(STUDENT)b.append(h('div',{class:'btns'},h('button',{class:'bt pri',text:'פתיחת קובץ Guitar Pro',on:{click:()=>{$('fileIn').accept='.gp,.gp3,.gp4,.gp5,.gpx';$('fileIn').click();}}})));
+  else{b.append(h('div',{class:'btns'},
     h('button',{class:'bt',text:S.backup,on:{click:()=>saveFile('TabStorage backup.json',JSON.stringify({app:'TabStorage',v:1,songs:db.songs}))}}),
     h('button',{class:'bt',text:S.restore,on:{click:()=>{$('fileIn').accept='.json,.gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml';$('fileIn').click();}}})));
-  b.append(h('p',{class:'note',text:'שחזור מקבל קובץ גיבוי או קובץ Guitar Pro / MusicXML. כל שיר נפתח כשיר חדש.'}));
+  b.append(h('p',{class:'note',text:'שחזור מקבל קובץ גיבוי או קובץ Guitar Pro / MusicXML. כל שיר נפתח כשיר חדש.'}));}
   if(cloud)b.append(h('p',{class:'note',text:'השירים נשמרים גם בחשבון Claude שלך ומסתנכרנים בין המכשירים.'}));
 });}
 function svg(inner){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.innerHTML=inner;return s;}
@@ -918,9 +920,10 @@ $('fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   }catch(err){console.error(err);toast(S.badFile);}};
 /* v1.0.14: a Guitar Pro file with several guitar or bass tracks asks which one to open */
 function gpTracks(sc){return sc.tracks.map((t,i)=>({i,t,st:t.staves[0]})).filter(x=>x.st&&x.st.isStringed&&!x.st.isPercussion&&x.st.stringTuning.tunings.length>=4&&x.st.stringTuning.tunings.length<=8);}
-function importScore(sc,fname){const tr=gpTracks(sc);
-  const go=i=>{const s=scoreToSong(sc,fname,i);db.songs.push(s);openSong(s.id);toast(S.imported.replace('%s',s.title));};
+function importScore(sc,fname,src,track){const tr=gpTracks(sc);
+  const go=i=>{const s=scoreToSong(sc,fname,i);if(src)s.src=src;db.songs.push(s);openSong(s.id);toast(S.imported.replace('%s',s.title));};
   if(tr.length<=1){go(tr.length?tr[0].i:0);return;}
+  if(Number.isInteger(track)&&tr.some(x=>x.i===track)){go(track);return;}
   openDlg('איזה ערוץ לפתוח?',b=>{
     b.append(h('p',{class:'note',text:'בקובץ יש '+tr.length+' ערוצים. בוחרים אחד, והוא נפתח כשיר חדש. אפשר לפתוח את הקובץ שוב ולבחור ערוץ אחר.'}));
     const list=h('div',{class:'trk'});
@@ -1294,12 +1297,47 @@ document.addEventListener('keydown',e=>{
   else if(k==='Escape'){closePop();if(sel){sel=null;drawSel();}}else hd=false;
   if(hd)e.preventDefault();});
 
+/* v1.0.15: student mode (?student=1, opened from the student page): play, slow down or speed up, loop, export,
+   open Guitar Pro files. Nothing in a song can be changed. */
+if(STUDENT){
+  document.body.classList.add('stu');
+  const no=()=>toast('כאן אפשר לנגן, להאט, לעשות לופ ולייצא. עריכה לא זמינה');
+  typeDigit=no;setDur=no;toggleDot=no;toggleDD=no;setTup=no;toggleTrip=no;beatFx=no;noteFx=no;toggleRest=no;toggleFx=no;setFx=no;
+  del=no;setPick=no;cyclePick=no;textDlg=no;insBeat=no;bendDlg=no;editDlg=no;songDlg=no;tempoDlg=no;capoDlg=no;tuningDlg=no;tsDlg=no;
+  trDlg=no;transpose=no;chordDlg=no;barDlg=no;fxDlg=no;copyLastBeat=no;beatPM=no;insBar=no;delBar=no;toggleRep=no;paste=no;cutSel=no;
+  deleteSel=no;doUndo=no;doRedo=no;semitone=no;openPop=()=>{};openCtx=()=>{};
+  const OK=['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Escape','Home','End','Tab','Enter'];
+  window.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+    const ctl=e.metaKey||e.ctrlKey;if(ctl?['KeyC','KeyA','KeyO','KeyP'].includes(e.code):OK.includes(e.code))return;
+    e.stopImmediatePropagation();},true);
+}
+/* v1.0.15: the student page opens TabStorage with #from-student, waits for "sp-ready" and sends the lesson's Guitar Pro file */
+function fromStudent(){
+  if(location.hash!=='#from-student')return;
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  const op=window.opener;if(!op)return;
+  addEventListener('message',e=>{
+    if(e.origin!==location.origin||e.source!==op||!e.data||e.data.type!=='sp-tab')return;
+    try{const buf=e.data.bytes instanceof Uint8Array?e.data.bytes:new Uint8Array(e.data.bytes);
+      const src='sp'+crc32(buf).toString(36),have=db.songs.find(x=>x.src===src);
+      if(have){openSong(have.id);toast(S.sharedAgain);return;}
+      importScore(alphaTab.importer.ScoreLoader.loadScoreFromBytes(buf,new alphaTab.Settings()),e.data.name||'',src,e.data.track);
+    }catch(err){console.error(err);toast(S.badFile);}
+  });
+  try{op.postMessage({type:'sp-ready'},location.origin);}catch(e){}
+}
+
 /* ---------- start ---------- */
 $('ver').textContent=VERSION;
-load();initAT();render();ui();checkHash();cloudInit();
+load();initAT();render();ui();checkHash();cloudInit();fromStudent();
 setTimeout(loadSF,1200);
 window.__tab={barImages,keyMap,trKey,loopRange,pdfFrom,get set(){return db.set},selectBar,trChord,transpose,trDlg,get sel(){return sel},copySel,paste,selectAll,cloudSync,setCloud:c=>{cloud=c},get db(){return db},shareName,readShare,checkHash,diag:()=>({sf:sfState,ready:api.isReadyForPlayback,state:api.playerState}),renderEx,get song(){return song},get cur(){return cur},set cur(v){cur=v;moved()},api:()=>api,songTex,textTab,next,typeDigit};
 }
 </script>
+<style>
+/* v1.0.15 student mode */
+.stu .keys,.stu #kKeys,.stu #bTr{display:none!important}
+.stu #bTempo,.stu #bTun,.stu #bCapo,.stu #bBar{pointer-events:none}
+</style>
 </body>
 </html>
