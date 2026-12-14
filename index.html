@@ -252,7 +252,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.15';
+const VERSION='v1.0.16';
 const STUDENT=new URLSearchParams(location.search).has('student');
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
@@ -1315,7 +1315,7 @@ if(STUDENT){
 function fromStudent(){
   if(location.hash!=='#from-student')return;
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
-  const op=window.opener;if(!op)return;
+  const op=window.opener||(window.parent!==window?window.parent:null);if(!op)return;
   addEventListener('message',e=>{
     if(e.origin!==location.origin||e.source!==op||!e.data||e.data.type!=='sp-tab')return;
     try{const buf=e.data.bytes instanceof Uint8Array?e.data.bytes:new Uint8Array(e.data.bytes);
