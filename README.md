@@ -4,6 +4,8 @@
 
 נוצר על ידי דין קילשטיין.
 
+אפשר להתקין כאפליקציה: בטלפון "הוסף למסך הבית" (בספארי: שיתוף ואז הוסף למסך הבית). האפליקציה עובדת גם בלי חיבור לאינטרנט אחרי הביקור הראשון.
+
 קיצורי המקלדת במחשב כמו ב-Guitar Pro (מקש ? פותח את הרשימה). פתיחת קובץ Guitar Pro עם כמה ערוצים שואלת איזה ערוץ לפתוח.
 
 קישור לטאב נראה כך: `https://deankilll.github.io/tabstorage/#tab-...`. כל התוכן נמצא בתוך הקישור עצמו. מי שפותח אותו מקבל את הטאב כשיר חדש בדפדפן שלו.
@@ -13,3 +15,4 @@
 - alphaTab 1.9.0 (MPL-2.0), https://github.com/CoderLine/alphaTab. `alphaTab.min.js` is the published build with two small patches: Html5Canvas keeps a scratch 2D context outside beginRender/endRender (so bend skylines can be measured in the canvas engine), and tab rhythm stems start below the staff. See `licenses/alphaTab-LICENSE.txt`.
 - Bravura music font (SIL Open Font License), embedded in `font.js`. See `licenses/Bravura-OFL.txt`.
 - Sonivox soundfont shipped with alphaTab (Apache-2.0), embedded in `soundfont.js`. See `licenses/sonivox-soundfont-LICENSE.txt`.
+- mp4-muxer (MIT), https://github.com/Vanilagy/mp4-muxer, embedded as `mp4-muxer.js` for exporting the playing video. See `licenses/mp4-muxer-LICENSE.txt`.
