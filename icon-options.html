@@ -26,14 +26,17 @@ function pencil(x,y,s,rot){return `<g transform="translate(${x} ${y}) rotate(${r
 <path d="M0 0L-14-34L14-34Z" fill="#E8C39A"/><path d="M0 0L-4.5-11L4.5-11Z" fill="#2a2a2a"/>
 <rect x="-14" y="-130" width="28" height="96" fill="#F5A623"/><rect x="-4" y="-130" width="8" height="96" fill="#FFC857"/><rect x="8" y="-130" width="6" height="96" fill="#D9860F"/>
 <rect x="-14" y="-142" width="28" height="12" fill="#B8BCC4"/><path d="M-14-142L-14-152Q-14-160 0-160Q14-160 14-152L14-142Z" fill="#E8707A"/></g>`}
-function icon(inner,sz){return `<svg width="${sz}" height="${sz}" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${BG}"/><clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath><g transform="translate(0 40)">${inner}</g></svg>`}
+function icon(inner,sz){return `<svg width="${sz}" height="${sz}" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${BG}"/><clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath>${inner}</svg>`}
 function ln(x0,x1,y,sw,w){return `<path d="M${x0} ${y+(w||0)}Q${(x0+x1)/2} ${y-(w||0)*1.6} ${x1} ${y-(w||0)}" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round"/>`}
-const Y=[140,178,216,254,292,330];
-function grid(sw,end6,wob,full){let o='';for(let i=0;i<6;i++){const w=wob?(i%2?3:-3):0;o+=ln(70,i==5?end6:(full?full[i]:442),Y[i],sw,w)}return o}
+s_=(d,w,extra)=>`<path d="${d}" fill="${extra||'none'}" stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const R=(x,y,w,h,r,sw,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f||'none'}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+const L=(x0,x1,y,sw)=>s_(`M${x0} ${y}H${x1}`,sw);
+const dg=(c,x,y,sc,bw,bh)=>`<rect x="${x-bw/2}" y="${y-bh/2}" width="${bw}" height="${bh}" fill="${BG}"/>`+dig(c,x,y,sc).replace(/^<rect[^>]*\/>/,'');
+function page(x,y,w,h,rot,lines,digs){let o=`<g transform="rotate(${rot||0} ${x+w/2} ${y+h/2})">`+R(x,y,w,h,14,12,BG);for(const ly of lines)o+=L(x+22,x+w-22,y+ly,8);for(const d of digs||[])o+=dg(d[0],x+d[1],y+d[2],.5,30,26);return o+'</g>'}
 const V=[
- {n:'1 · שורה אחרונה נוצרת עכשיו',s:grid(11,300,0)+dig('7',290,178,1)+dig('3',200,254,1)+dig('5',250,292,1)+dig('0',120,330,1)+pencil(300,330,1.3,45)},
- {n:'2 · קווים בכתב יד, העיפרון גדול',s:grid(12,250,1,[430,445,420,440,435])+dig('2',110,222,1.1)+dig('3',270,186,1.1)+dig('5',190,298,1.1)+pencil(250,330,1.45,45)+'<circle cx="262" cy="352" r="3.5" fill="#fff"/><circle cx="282" cy="360" r="2.5" fill="#fff"/>'},
- {n:'3 · קו תיבה ומספרים גדולים',s:`<path d="M70 140V330" stroke="${INK}" stroke-width="16" stroke-linecap="round"/>`+grid(16,285,0,[442,442,442,442,442]).replace(/M70 /g,'M82 ')+dig('5',160,178,1.3)+dig('7',230,254,1.3)+dig('0',150,330,1.3)+pencil(285,330,1.3,45)}
+ {n:'1 · קופסת אחסון עם דפי טאב',s:page(128,70,130,190,-9,[50,80,110,140],[['5',60,80]])+page(226,92,150,170,6,[44,74,104,134],[['7',70,74],['0',100,104]])+R(80,236,352,52,16,14,BG)+s_('M104 288V408Q104 424 120 424H392Q408 424 408 408V288',14,BG)+R(206,330,100,44,12,10)},
+ {n:'2 · מגירת תיוק ובה דפי טאב',s:page(124,84,112,200,-5,[50,80,110,140,170],[['2',56,80]])+page(200,60,112,220,0,[50,80,110,140,170],[['5',56,110],['0',36,170]])+page(276,90,112,196,5,[50,80,110,140,170],[['3',58,140]])+R(100,262,312,160,26,14,BG)+L(100,412,342,12)+L(208,304,302,12)+L(208,304,382,12)},
+ {n:'3 · מחסן עם דלת גלילה של קווי טאב',s:s_('M72 232L256 96L440 232V420H72Z',14)+s_('M140 420V268M372 420V268',12)+[290,314,338,362,386,410].map(y=>L(140,372,y,9)).join('')+dg('5',200,314,.8,40,26)+dg('3',300,362,.8,40,26)+dg('0',230,410,.8,40,26)+L(60,452,432,14)}
 ];
 document.getElementById('row').innerHTML=V.map(v=>`<div class="opt"><b>${v.n}</b><div class="sizes">${icon(v.s,60)}${icon(v.s,120)}${icon(v.s,180)}</div></div>`).join('');
 </script></body></html>
