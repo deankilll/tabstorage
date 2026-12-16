@@ -27,10 +27,13 @@ function pencil(x,y,s,rot){return `<g transform="translate(${x} ${y}) rotate(${r
 <rect x="-14" y="-130" width="28" height="96" fill="#F5A623"/><rect x="-4" y="-130" width="8" height="96" fill="#FFC857"/><rect x="8" y="-130" width="6" height="96" fill="#D9860F"/>
 <rect x="-14" y="-142" width="28" height="12" fill="#B8BCC4"/><path d="M-14-142L-14-152Q-14-160 0-160Q14-160 14-152L14-142Z" fill="#E8707A"/></g>`}
 function icon(inner,sz){return `<svg width="${sz}" height="${sz}" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="${BG}"/><clipPath id="c"><rect width="512" height="512" rx="112"/></clipPath><g transform="translate(0 40)">${inner}</g></svg>`}
+function ln(x0,x1,y,sw,w){return `<path d="M${x0} ${y+(w||0)}Q${(x0+x1)/2} ${y-(w||0)*1.6} ${x1} ${y-(w||0)}" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linecap="round"/>`}
+const Y=[140,178,216,254,292,330];
+function grid(sw,end6,wob,full){let o='';for(let i=0;i<6;i++){const w=wob?(i%2?3:-3):0;o+=ln(70,i==5?end6:(full?full[i]:442),Y[i],sw,w)}return o}
 const V=[
- {n:'א · קווים ישרים, העיפרון כותב',s:lines(70,442,140,38,0)+dig('0',120,330,1)+dig('3',200,254,1)+dig('7',290,178,1)+dig('5',250,292,1)+pencil(300,350,1.45,45)},
- {n:'ב · קווים בכתב יד',s:lines(64,448,150,36,1)+dig('2',110,222,1.1)+dig('0',190,294,1.1)+dig('3',270,186,1.1)+dig('5',160,150,1.1)+pencil(310,372,1.45,45)},
- {n:'ג · מספרים גדולים',s:lines(90,422,160,34,0)+dig('3',130,160,1.3)+dig('5',205,228,1.3)+dig('0',270,296,1.3)+pencil(345,352,1.3,45)}
+ {n:'1 · שורה אחרונה נוצרת עכשיו',s:grid(11,300,0)+dig('7',290,178,1)+dig('3',200,254,1)+dig('5',250,292,1)+dig('0',120,330,1)+pencil(300,330,1.3,45)},
+ {n:'2 · קווים בכתב יד, העיפרון גדול',s:grid(12,250,1,[430,445,420,440,435])+dig('2',110,222,1.1)+dig('3',270,186,1.1)+dig('5',190,298,1.1)+pencil(250,330,1.45,45)+'<circle cx="262" cy="352" r="3.5" fill="#fff"/><circle cx="282" cy="360" r="2.5" fill="#fff"/>'},
+ {n:'3 · קו תיבה ומספרים גדולים',s:`<path d="M70 140V330" stroke="${INK}" stroke-width="16" stroke-linecap="round"/>`+grid(16,285,0,[442,442,442,442,442]).replace(/M70 /g,'M82 ')+dig('5',160,178,1.3)+dig('7',230,254,1.3)+dig('0',150,330,1.3)+pencil(285,330,1.3,45)}
 ];
 document.getElementById('row').innerHTML=V.map(v=>`<div class="opt"><b>${v.n}</b><div class="sizes">${icon(v.s,60)}${icon(v.s,120)}${icon(v.s,180)}</div></div>`).join('');
 </script></body></html>
