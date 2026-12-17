@@ -29,7 +29,8 @@ html,body{margin:0;height:100%;background:var(--desk);color:var(--ink);font:16px
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 /* v1.0.15 student mode (student page) */
 .stu .keys,.stu #kKeys,.stu #bTr{display:none!important}
-.stu #bTempo,.stu #bTun,.stu #bCapo,.stu #bBar{pointer-events:none}
+.stu #bTempo,.stu #bTun,.stu #bBar{pointer-events:none}
+.stu #bChord,.stu #bMore{display:none!important}
 </style>
 </head>
 <body>
@@ -73,8 +74,9 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 <div class="songbar">
 <button class="chip" id="bTempo"><span class="mg sm">&#xE1D5;</span><span id="tempoTxt">=100</span></button>
 <button class="chip" id="bTun"><span id="tunTxt" dir="ltr">Standard</span></button>
-<button class="chip" id="bCapo"><span id="capoTxt">בלי קאפו</span></button>
 <button class="chip" id="bTr" aria-label="טרנספוז" title="טרנספוז"><span dir="ltr" style="font-weight:700;letter-spacing:1px">♭♯</span><b id="trTxt" dir="ltr" hidden></b></button>
+<button class="chip" id="bChord" aria-label="אקורד"><svg viewBox="0 0 16 20" aria-hidden="true" style="width:15px;height:19px;stroke-width:1.3"><path d="M2 3h12M2 3v15M6 3v15M10 3v15M14 3v15M2 8h12M2 13h12M2 18h12"/><circle cx="10" cy="10.5" r="1.9" fill="currentColor" stroke="none"/></svg><span>אקורד</span></button>
+<button class="chip" id="bMore" aria-label="עוד" title="עוד"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
 <button class="chip" id="bBar"><span id="barTxt">תיבה 1</span><i class="dot" id="barDot" hidden></i></button>
 </div>
 
@@ -218,8 +220,8 @@ textarea.lyr{display:block;width:100%;box-sizing:border-box;min-height:150px;fon
 <button class="k alt ze" id="kUndo" aria-label="בטל"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
 <button class="k alt ze" id="kRedo" aria-label="שחזר"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
 <button class="k alt s2" id="kUp" aria-label="מיתר למעלה"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-<button class="k alt ze" id="kChord" aria-label="אקורד"><span class="chk"><svg viewBox="0 0 16 20" aria-hidden="true" style="width:15px;height:19px;stroke-width:1.3"><path d="M2 3h12M2 3v15M6 3v15M10 3v15M14 3v15M2 8h12M2 13h12M2 18h12"/><circle cx="10" cy="10.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="6" cy="15.5" r="1.9" fill="currentColor" stroke="none"/></svg><b>אקורד</b></span></button>
-<button class="k alt ze" id="kMore" aria-label="עוד"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></svg></button>
+<button class="k alt ze" id="kCopy" aria-label="העתק"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+<button class="k alt ze" id="kPaste" aria-label="הדבק"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 12h6M9 16h6"/></svg></button>
 <button class="k alt s2" id="kPrev" aria-label="אחורה"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
 <button class="k alt s2" id="kDown" aria-label="מיתר למטה"><svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button>
 <button class="k alt s2" id="kNext" aria-label="קדימה"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -279,7 +281,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.23';
+const VERSION='v1.0.24';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
@@ -445,7 +447,7 @@ function render(){cancelAnimationFrame(rT);rT=requestAnimationFrame(()=>{
   const n=db.set.notation;const prof=n?'ScoreTab':'Tab';
   if(api.settings.display.staveProfile!==alphaTab.StaveProfile[prof]||api.settings.display.scale!==db.set.zoom/100){
     api.settings.display.staveProfile=alphaTab.StaveProfile[prof];api.settings.display.scale=db.set.zoom/100;}
-  api.settings.notation.elements=elems({title:true});api.settings.notation.fingeringMode=fgMode(n);api.updateSettings();
+  api.settings.notation.elements=elems({title:true});api.settings.notation.fingeringMode=fgMode(n);api.settings.display.justifyLastSystem=!!song.jl;api.updateSettings();
   const key=[tuningText(song)?tmodeOf(song):'',!!headText(song),song.showTempo,!!song.sub,!!song.art,n].join('|');
   if(lastKey&&key!==lastKey){lastKey=key;rebuildAT();}lastKey=key;
   api.renderScore(texScore(songTex(song,{notation:n,title:true}),api.settings,song,0,song.bars.length-1),[0]);});}
@@ -585,7 +587,7 @@ const ctx=$('ctx');
 function openCtx(x,y){closePop();const mod=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl+';ctx.innerHTML='';
   const it=(t,k,f)=>{const b=h('button',{role:'menuitem'},h('span',{text:t}),k?h('kbd',{text:k}):null);b.onclick=()=>{closeCtx();f();};ctx.append(b);};
   it(S.cCopy,mod+'C',copySel);it(S.cCut,mod+'X',cutSel);it(S.cPaste,mod+'V',paste);it(S.cDel,'Del',()=>sel?deleteSel():del());
-  ctx.append(h('hr'));it(S.cSelAll,mod+'A',selectAll);it(S.cIns,mod+'Ins',insBeat);it('הוסף תיבה','Ins',insBar);it('אקורד…','A',chordDlg);it('פריטה למטה ↓','Shift+D',()=>setPick(curBeat().pk==='d'?null:'d'));it('פריטה למעלה ↑','Shift+U',()=>setPick(curBeat().pk==='u'?null:'u'));it('טקסט…','T',textDlg);it('מילים…','Shift+L',lyrDlg);it('אפקטים נוספים…','M',fxDlg);it(S.cTs,'',()=>tsDlg(cur.bar));
+  ctx.append(h('hr'));it(S.cSelAll,mod+'A',selectAll);it(S.cIns,mod+'Ins',insBeat);it('הוסף תיבה','Ins',insBar);it('פריטה למטה ↓','Shift+D',()=>setPick(curBeat().pk==='d'?null:'d'));it('פריטה למעלה ↑','Shift+U',()=>setPick(curBeat().pk==='u'?null:'u'));it('טקסט…','T',textDlg);it('מילים…','Shift+L',lyrDlg);it('אפקטים נוספים…','M',fxDlg);
   it('שורה חדשה אחרי התיבה','Enter',lineAfter);it('החזר תיבה לשורה','Shift+Enter',pullBar);
   it(S.cExport,'',()=>{const r=selRange();exportDlg(r?r.s.bar:cur.bar,r?r.e.bar:cur.bar);});
   ctx.append(h('hr'));it(S.cUndo,mod+'Z',doUndo);it(S.cRedo,mod+'Y',doRedo);it('קיצורי מקלדת','?',kbDlg);
@@ -677,7 +679,7 @@ function insBeat(){snap();curBar().b.splice(cur.beat,0,newBeat(curBeat().d,curBe
 
 /* ---------- UI refresh ---------- */
 function ui(){{const on=db.set.hear!==false,b=$('bHear');if(b){b.classList.toggle('on',on);$('hearOn').style.display=on?'':'none';$('hearOff').style.display=on?'none':'';}}
-  $('tunTxt').textContent=tuningName(song);$('capoTxt').textContent=song.capo?'קאפו '+song.capo:'בלי קאפו';$('tempoTxt').textContent='='+song.tempo;{const t=$('trTxt');t.hidden=!song.tr;t.textContent=song.tr?(song.tr>0?'+':'')+song.tr:'';}
+  $('tunTxt').textContent=tuningName(song)+(song.capo?' · קאפו '+song.capo:'');$('tempoTxt').textContent='='+song.tempo;{const t=$('trTxt');t.hidden=!song.tr;t.textContent=song.tr?(song.tr>0?'+':'')+song.tr:'';}
   const b=curBar();const fill=barFill(b),cap=barCap(b);
   const unit=TPQ*4/b.ts[1],fu=Math.round(fill/unit*100)/100;$('barTxt').textContent=S.bar+' '+(cur.bar+1)+' · '+(Math.abs(fill-cap)<1?b.ts.join('/'):fu+'/'+b.ts[0]);
   $('barDot').hidden=Math.abs(fill-cap)<1;
@@ -685,7 +687,7 @@ function ui(){{const on=db.set.hear!==false,b=$('bHear');if(b){b.classList.toggl
   document.querySelectorAll('[data-dur]').forEach(k=>k.classList.toggle('on',+k.dataset.dur===bt.d));
   $('kDot').classList.toggle('on',bt.dot);$('kTrip').classList.toggle('on',!!bt.tu);$('kTrip').firstChild.textContent=tupN(bt)||3;$('kDot').classList.toggle('dd',!!bt.dd);$('kRest').classList.toggle('on',bt.r);
   document.querySelectorAll('[data-fx]').forEach(k=>k.classList.toggle('on',!!(nt&&nt[k.dataset.fx])));
-  document.querySelectorAll('[data-pop]').forEach(k=>k.classList.toggle('on',!!(nt&&nt[k.dataset.pop])));{const k=$('kFx2');if(k)k.classList.toggle('on',!!(bt.gr||bt.tt||bt.sp||bt.fi||bt.fo||bt.tp||bt.fe||bt.br||bt.dy||bt.dd||(tupN(bt)&&tupN(bt)!==3)||bt.d===64||bt.ba||(nt&&(nt.g||nt.ac||nt.st||nt.lht||nt.lf||nt.rf))));}$('kBend').classList.toggle('on',!!(nt&&bendPts(nt)));$('kChord').classList.toggle('on',!!bt.ch);{const k=$('kPick');k.classList.toggle('on',!!bt.pk);k.textContent=bt.pk==='u'?'↑':bt.pk==='d'?'↓':'↓↑';}
+  document.querySelectorAll('[data-pop]').forEach(k=>k.classList.toggle('on',!!(nt&&nt[k.dataset.pop])));{const k=$('kFx2');if(k)k.classList.toggle('on',!!(bt.gr||bt.tt||bt.sp||bt.fi||bt.fo||bt.tp||bt.fe||bt.br||bt.dy||bt.dd||(tupN(bt)&&tupN(bt)!==3)||bt.d===64||bt.ba||(nt&&(nt.g||nt.ac||nt.st||nt.lht||nt.lf||nt.rf))));}$('kBend').classList.toggle('on',!!(nt&&bendPts(nt)));$('bChord').classList.toggle('on',!!bt.ch);{const k=$('kPick');k.classList.toggle('on',!!bt.pk);k.textContent=bt.pk==='u'?'↑':bt.pk==='d'?'↓':'↓↑';}
   $('kLoop').classList.toggle('on',!!db.set.loop);$('kMetro').classList.toggle('on',!!db.set.metro);
   $('spdTxt').textContent=db.set.speed+'%'+(db.set.trn?'↗':'');
   $('dock').classList.toggle('nokeys',db.set.keys===false);$('kKeys').classList.toggle('on',db.set.keys===false);
@@ -808,10 +810,9 @@ function tempoDlg(){editDlg(S.tempo,(b,mk)=>{
     {const seg=h('div',{class:'seg'});const now=()=>{const a=song.bars.map(x=>x.tf||'');return a.every(x=>x===a[0])?a[0]:null;};
      const draw=()=>seg.replaceChildren(...[['','בלי'],['8','♪ שמיניות'],['16','שש-עשרה']].map(([k,l])=>h('button',{text:l,class:now()===k?'on':'',on:{click:()=>{song.bars.forEach(x=>{if(k)x.tf=k;else delete x.tf;});mk();draw();}}})));draw();
      b.append(h('div',{class:'fld'},h('span',{text:'סווינג'}),seg));}});}
-function capoDlg(){editDlg(S.capo,(b,mk)=>{const ch=h('div',{class:'chips',dir:'ltr'});
-    const draw=()=>ch.replaceChildren(...Array.from({length:13},(_,i)=>h('button',{text:i?String(i):'בלי',class:(song.capo||0)===i?'on':'',on:{click:()=>{song.capo=i;mk();draw();}}})));draw();b.append(ch);});}
+function capoDlg(){tuningDlg();}
 const NOTE_OPTS=(()=>{const o=[];for(let oc=0;oc<=5;oc++)['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'].forEach(n=>o.push(n+oc));return o;})();
-function tuningDlg(){editDlg(S.tuning,(b,mk)=>{
+function tuningDlg(){editDlg('כיוון וקאפו',(b,mk)=>{
     const custom=h('div');
     const drawCustom=()=>{custom.replaceChildren();if(song.tuning!=='custom')return;
       /* v1.0.14: 4 to 8 strings (bass, 7 and 8 string guitars) */
@@ -824,7 +825,9 @@ function tuningDlg(){editDlg(S.tuning,(b,mk)=>{
     b.append(custom);drawCustom();
     const seg=h('div',{class:'seg'});const modes=[['changed','שינויים'],['name','רק שם'],['full','מלא'],['off','מוסתר']];
     const drawSeg=()=>seg.replaceChildren(...modes.map(([k,l])=>h('button',{text:l,class:tmodeOf(song)===k?'on':'',on:{click:()=>{song.tmode=k;delete song.showTuning;mk();drawSeg();}}})));drawSeg();
-    b.append(h('div',{class:'fld'},h('span',{text:'תצוגה על הדף'}),seg));});}
+    b.append(h('div',{class:'fld'},h('span',{text:'תצוגה על הדף'}),seg));
+    {const ch=h('div',{class:'chips',dir:'ltr'});const draw=()=>ch.replaceChildren(...Array.from({length:13},(_,i)=>h('button',{text:i?String(i):'בלי',class:(song.capo||0)===i?'on':'',on:{click:()=>{song.capo=i;mk();draw();}}})));draw();
+     b.append(h('div',{class:'fld',style:'margin-top:10px'},h('span',{text:S.capo})),ch);}});}
 /* time signature: applies from this bar until the next change */
 function setTsFrom(i,ts){const old=song.bars[i].ts.join('/');for(let j=i;j<song.bars.length;j++){if(j>i&&song.bars[j].ts.join('/')!==old)break;song.bars[j].ts=[...ts];}}
 function tsDlg(i){if(typeof i!=='number')i=cur.bar;const ts=[...song.bars[i].ts];
@@ -1000,8 +1003,9 @@ const KB_LIST=[['נגינה',[['Space','נגן מהסימון / השהה'],['Ctr
  ['קובץ',[['Ctrl+Z / Ctrl+Y','בטל / שחזר'],['Ctrl+C / X / V','העתק / גזור / הדבק'],['Ctrl+A','בחר הכול'],['Ctrl+O','השירים שלי ופתיחת קובץ'],['Ctrl+S','שמירה (נשמר אוטומטית)'],['Ctrl+P','ייצוא'],['? / F1','רשימת הקיצורים']]]];
 function kbDlg(){closeCtx();closePop();openDlg('קיצורי מקלדת',b=>{const g=h('div',{class:'kb'});KB_LIST.forEach(([t,rows])=>{g.append(h('h5',{text:t}));rows.forEach(([k,l])=>g.append(h('kbd',{text:k}),h('span',{text:l})));});
   b.append(h('p',{class:'note',text:'כמו ב-Guitar Pro. הקיצורים עובדים גם במקלדת בעברית.'}),g);});}
-function lineAfter(){if(cur.bar>=song.bars.length-1){toast('אין תיבות אחרי');return;}const nb=song.bars[cur.bar+1];if(nb.lb)return;snap();nb.lb=true;changed();}
-function pullBar(){const bl=api&&api.renderer.boundsLookup;let L=cur.bar;if(bl)for(const sy of bl.staffSystems){if(sy.bars.some(m=>m.index===cur.bar)){L=sy.bars[sy.bars.length-1].index;break;}}
+function lineAfter(){if(cur.bar>=song.bars.length-1){if(!song.jl){snap();song.jl=true;changed();}return;} /* v1.0.24: Enter on the last bar stretches the last line to the full width */
+  const nb=song.bars[cur.bar+1];if(nb.lb)return;snap();nb.lb=true;changed();}
+function pullBar(){if(cur.bar>=song.bars.length-1&&song.jl){snap();delete song.jl;changed();return;}const bl=api&&api.renderer.boundsLookup;let L=cur.bar;if(bl)for(const sy of bl.staffSystems){if(sy.bars.some(m=>m.index===cur.bar)){L=sy.bars[sy.bars.length-1].index;break;}}
   const nb=L+1;if(nb>=song.bars.length){toast('אין תיבה למטה');return;}if(!song.bars[nb].lb){toast('אין מקום בשורה');return;}
   snap();delete song.bars[nb].lb;if(nb+1<song.bars.length)song.bars[nb+1].lb=true;changed();}
 function semitone(d){const ns=sel?selNotes():[curNote()].filter(Boolean);if(!ns.length){toast(S.needNote);return;}snap();ns.forEach(n=>{if(!n.x)n.f=Math.min(30,Math.max(0,n.f+d));});changed();}
@@ -1026,10 +1030,10 @@ function libDlg(){openDlg(S.library,b=>{
     list.append(li);});
   if(!STUDENT)b.append(h('div',{class:'btns',style:'margin:0 0 8px'},h('button',{class:'bt pri',text:S.newS,on:{click:()=>{const s=newSong();db.songs.push(s);openSong(s.id);closeDlg();}}})));
   b.append(list);
-  if(STUDENT)b.append(h('div',{class:'btns'},h('button',{class:'bt pri',text:'פתיחת קובץ Guitar Pro',on:{click:()=>{$('fileIn').accept='.gp,.gp3,.gp4,.gp5,.gpx';$('fileIn').click();}}})));
+  if(STUDENT)b.append(h('div',{class:'btns'},h('button',{class:'bt pri',text:'פתיחת קובץ Guitar Pro',on:{click:()=>pickFile('.gp,.gp3,.gp4,.gp5,.gpx')}})));
   else{b.append(h('div',{class:'btns'},
     h('button',{class:'bt',text:S.backup,on:{click:()=>saveFile('TabStorage backup.json',JSON.stringify({app:'TabStorage',v:1,songs:db.songs}))}}),
-    h('button',{class:'bt',text:S.restore,on:{click:()=>{$('fileIn').accept='.json,.gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml';$('fileIn').click();}}})));
+    h('button',{class:'bt',text:S.restore,on:{click:()=>pickFile('.json,.gp,.gp3,.gp4,.gp5,.gpx,.xml,.musicxml')}})));
   b.append(h('p',{class:'note',text:'שחזור מקבל קובץ גיבוי או קובץ Guitar Pro / MusicXML. כל שיר נפתח כשיר חדש.'}));}
   if(cloud)b.append(h('p',{class:'note',text:'השירים נשמרים גם בחשבון Claude שלך ומסתנכרנים בין המכשירים.'}));
 });}
@@ -1037,6 +1041,8 @@ function svg(inner){const s=document.createElementNS('http://www.w3.org/2000/svg
 function openSong(id){stopPlay();song=db.songs.find(s=>s.id===id)||db.songs[0];db.cur=song.id;cur={bar:0,beat:0,str:1};undoS=[];redoS=[];save();render();ui();sheet.scrollTop=0;}
 
 /* ---------- import ---------- */
+/* v1.0.24: phones identify files by type, not by extension, and Guitar Pro files have no registered type, so with an accept list they show greyed out and cannot be chosen. On touch devices the picker is opened without a filter; the file is checked after it is chosen. */
+function pickFile(acc){const f=$('fileIn');if(matchMedia('(pointer:coarse)').matches)f.removeAttribute('accept');else f.accept=acc;f.click();}
 $('fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const buf=new Uint8Array(await f.arrayBuffer());
     if(/\.json$/i.test(f.name)){const j=JSON.parse(new TextDecoder().decode(buf));const arr=j.songs||(j.bars?[j]:[]);if(!arr.length)throw 0;
@@ -1285,24 +1291,29 @@ async function copyText(t,okMsg,box){
 
 /* ---------- export dialog ---------- */
 function exportDlg(f0,t0){
-  stopPlay();closeCtx();const N=song.bars.length;let from=typeof f0==='number'?f0:cur.bar,to=typeof t0==='number'?t0:cur.bar,layout='line',title=false,rhythm=true,tempo=song.showTempo!==false,showTs=db.set.exTs!==false,showClef=db.set.exClef!==false,busy=0,last=null,linkUrl=null,linkId=0;
+  stopPlay();closeCtx();const N=song.bars.length;const part=typeof f0==='number'; /* v1.0.24: default = whole song with every option on; a chosen range = every option off */
+  let from=part?f0:0,to=part?(typeof t0==='number'?t0:f0):N-1,layout=(!part&&N>4)?'page':'line',title=!part,rhythm=!part,tempo=!part,showTs=!part,showClef=!part,wasAll=!part,busy=0,last=null,linkUrl=null,linkId=0;
   openDlg(S.export,b=>{let perBtn;
     const prevBox=h('div',{class:'prev'},h('span',{text:S.making}));
     const fromS=h('div');const toS=h('div');
-    const mkSteps=()=>{fromS.replaceChildren(stepper(from+1,1,N,1,v=>{from=v-1;if(to<from){to=from;mkSteps();}refresh();}));toS.replaceChildren(stepper(to+1,1,N,1,v=>{to=v-1;if(from>to){from=to;mkSteps();}refresh();}));};
+    const mkSteps=()=>{fromS.replaceChildren(stepper(from+1,1,N,1,v=>{from=v-1;if(to<from){to=from;mkSteps();}rangeChanged();refresh();}));toS.replaceChildren(stepper(to+1,1,N,1,v=>{to=v-1;if(from>to){from=to;mkSteps();}rangeChanged();refresh();}));};
     mkSteps();
+    const parBox=h('div');
+    const drawPar=()=>parBox.replaceChildren(
+      h('div',{class:'fld'},h('span',{text:S.showTitle}),swtch(title,v=>{title=v;refresh();})),
+      h('div',{class:'fld'},h('span',{text:'קצב מתחת לטאב'}),swtch(rhythm,v=>{rhythm=v;refresh();})),
+      h('div',{class:'fld'},h('span',{text:'טמפו'}),swtch(tempo,v=>{tempo=v;refresh();})),
+      h('div',{class:'fld'},h('span',{text:'משקל (4/4)'}),swtch(showTs,v=>{showTs=v;refresh();})),
+      h('div',{class:'fld'},h('span',{text:'סימון TAB'}),swtch(showClef,v=>{showClef=v;refresh();})));
+    const rangeChanged=()=>{const a=from===0&&to===N-1;if(a!==wasAll){wasAll=a;title=rhythm=tempo=showTs=showClef=a;drawPar();}};
     const lay=h('div',{class:'seg'});const lb={};[['line',S.line],['page',S.page]].forEach(([k,l])=>{lb[k]=h('button',{text:l,class:k===layout?'on':'',on:{click:()=>{layout=k;Object.values(lb).forEach(x=>x.classList.remove('on'));lb[k].classList.add('on');refresh();}}});lay.append(lb[k]);});
     b.append(h('div',{class:'btns',style:'margin:0 0 4px'},
-      h('button',{class:'bt',text:S.curBar,on:{click:()=>{from=to=cur.bar;mkSteps();refresh();}}}),
-      h('button',{class:'bt',text:S.allSong,on:{click:()=>{from=0;to=N-1;if(N>4){layout='page';Object.values(lb).forEach(x=>x.classList.remove('on'));lb.page.classList.add('on');}mkSteps();refresh();}}})));
+      h('button',{class:'bt',text:S.curBar,on:{click:()=>{from=to=cur.bar;mkSteps();rangeChanged();refresh();}}}),
+      h('button',{class:'bt',text:S.allSong,on:{click:()=>{from=0;to=N-1;if(N>4){layout='page';Object.values(lb).forEach(x=>x.classList.remove('on'));lb.page.classList.add('on');}mkSteps();rangeChanged();refresh();}}})));
     b.append(h('div',{class:'fld'},h('span',{text:S.from}),fromS));
     b.append(h('div',{class:'fld'},h('span',{text:S.to}),toS));
     b.append(h('div',{class:'fld'},h('span',{text:S.layout}),lay));
-    b.append(h('div',{class:'fld'},h('span',{text:S.showTitle}),swtch(title,v=>{title=v;refresh();})));
-    b.append(h('div',{class:'fld'},h('span',{text:'קצב מתחת לטאב'}),swtch(rhythm,v=>{rhythm=v;refresh();})));
-    b.append(h('div',{class:'fld'},h('span',{text:'טמפו'}),swtch(tempo,v=>{tempo=v;refresh();})));
-    b.append(h('div',{class:'fld'},h('span',{text:'משקל (4/4)'}),swtch(showTs,v=>{showTs=v;db.set.exTs=v;save();refresh();})));
-    b.append(h('div',{class:'fld'},h('span',{text:'סימון TAB'}),swtch(showClef,v=>{showClef=v;db.set.exClef=v;save();refresh();})));
+    drawPar();b.append(parBox);
     {const si=h('input',{type:'text',value:db.set.student||'',maxlength:'40',placeholder:'לא חובה'});si.oninput=()=>{const v=si.value.trim();if(v)db.set.student=v;else delete db.set.student;save();};
      b.append(h('div',{class:'fld'},h('label',{text:'שם התלמיד ב-PDF'}),si));}
     b.append(prevBox);
@@ -1335,7 +1346,8 @@ function exportDlg(f0,t0){
 /* v1.0.18: scrolling-row video of the chosen bars (WebCodecs + mp4-muxer, no audio yet) */
 function loadMux(){return new Promise((res,rej)=>{if(window.Mp4Muxer)return res();const sc=document.createElement('script');sc.src='mp4-muxer.js';sc.onload=res;sc.onerror=()=>rej(new Error('mux'));document.body.appendChild(sc);});}
 /* v1.0.21: the video is drawn straight onto a canvas from the song data (no alphaTab rendering, so no alphaTab mark) */
-const VD={SG:24,K:0.1,MINW:36,INK:'#222',BLUE:'#2f6fec'};
+/* v1.0.24: the video looks like the app: warm desk colour, a white rounded card, Heebo, soft lines, one blue accent */
+const VD={SG:24,K:0.1,MINW:36,INK:'#1b1d22',LINE:'#aeb2bb',BAR:'#6b7280',BLUE:'#2f6fec',DESK:'#ecebe7',F:'Heebo,Arial,sans-serif'};
 function tabLayout(from,to,o){
   const ns=tuningOf(song).length,SG=VD.SG,staffH=(ns-1)*SG,bars=[],fl=[];let x=14,tempo=song.tempo,pts=null;
   for(let j=0;j<=from;j++)if(song.bars[j].tp)tempo=song.bars[j].tp;
@@ -1353,44 +1365,44 @@ function tabFrame(g,L,cx,FW,sc,dy,o){
   const ys=s=>(s-1)*SG,T=(t,x,y,f,al,c)=>{g.font=f;g.textAlign=al||'center';g.textBaseline='middle';g.fillStyle=c||INK;g.fillText(t,x,y);};
   const seen=new Set();
   for(const B of L.bars){if(B.x1<cx-half||B.x0>cx+half)continue;
-    g.strokeStyle=INK;g.lineWidth=1.6;
+    g.strokeStyle=VD.LINE;g.lineWidth=1.5;
     for(let s=1;s<=ns;s++){g.beginPath();g.moveTo(B.x0,ys(s));g.lineTo(B.x1,ys(s));g.stroke();}
-    const bl=(x,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(x,0);g.lineTo(x,staffH);g.stroke();};
+    const bl=(x,w)=>{g.strokeStyle=VD.BAR;g.lineWidth=w;g.beginPath();g.moveTo(x,0);g.lineTo(x,staffH);g.stroke();};
     const dots=x=>{g.fillStyle=INK;for(const q of [.38,.62]){g.beginPath();g.arc(x,staffH*q,3,0,7);g.fill();}};
     let hx=B.x0+(B.beats.length?0:0);
-    if(B.i===0&&!o.noClef){g.fillStyle='#fff';for(const q of [.2,.5,.8])g.fillRect(B.x0+5,staffH*q-17,24,34);T('T',B.x0+17,staffH*.2,'bold 26px Arial');T('A',B.x0+17,staffH*.5,'bold 26px Arial');T('B',B.x0+17,staffH*.8,'bold 26px Arial');hx+=34;}
-    if(B.ts){g.fillStyle='#fff';for(const q of [.27,.73])g.fillRect(hx+4,staffH*q-20,26,40);T(String(B.ts[0]),hx+17,staffH*.27,'bold 30px Arial');T(String(B.ts[1]),hx+17,staffH*.73,'bold 30px Arial');hx+=34;}
+    if(B.i===0&&!o.noClef){g.fillStyle='#fff';for(const q of [.2,.5,.8])g.fillRect(B.x0+5,staffH*q-17,24,34);{const c=VD.BAR;T('T',B.x0+17,staffH*.2,'800 24px '+VD.F,'center',c);T('A',B.x0+17,staffH*.5,'800 24px '+VD.F,'center',c);T('B',B.x0+17,staffH*.8,'800 24px '+VD.F,'center',c);}hx+=34;}
+    if(B.ts){g.fillStyle='#fff';for(const q of [.27,.73])g.fillRect(hx+4,staffH*q-20,26,40);T(String(B.ts[0]),hx+17,staffH*.27,'800 30px '+VD.F,'center',VD.BAR);T(String(B.ts[1]),hx+17,staffH*.73,'800 30px '+VD.F,'center',VD.BAR);hx+=34;}
     bl(B.x0,B.b.ro?1.6:1.6);if(B.b.ro){bl(B.x0+5,5);dots(B.x0+15);}
-    if(B.b.rc){bl(B.x1-8,3);bl(B.x1-1,1.6);dots(B.x1-15);if(B.b.rc>1)T('x'+B.b.rc,B.x1-14,-14,'bold 15px Arial');}else bl(B.x1,1.6);
-    if(B.b.tp){T('♩ = '+B.b.tp,B.x0+(B.ts?68:20),-84,'bold 17px Arial','left');}
-    if(B.b.sec){g.font='bold 17px Arial';const w=g.measureText(B.b.sec).width+14;g.strokeStyle=INK;g.lineWidth=1.4;g.strokeRect(B.x0+4,-118,w,24);T(B.b.sec,B.x0+11,-106,'bold 17px Arial','left');}
-    if(Array.isArray(B.b.jp)&&B.b.jp.length)T(B.b.jp.join(' '),B.x1-6,-84,'italic 15px Arial','right');
+    if(B.b.rc){bl(B.x1-8,3);bl(B.x1-1,1.6);dots(B.x1-15);if(B.b.rc>1)T('x'+B.b.rc,B.x1-14,-14,'bold 15px '+VD.F);}else bl(B.x1,1.6);
+    if(B.b.tp){T('♩ = '+B.b.tp,B.x0+(B.ts?68:20),-84,'bold 17px '+VD.F,'left');}
+    if(B.b.sec){g.font='bold 17px '+VD.F;const w=g.measureText(B.b.sec).width+14;g.strokeStyle=INK;g.lineWidth=1.4;g.strokeRect(B.x0+4,-118,w,24);T(B.b.sec,B.x0+11,-106,'bold 17px '+VD.F,'left');}
+    if(Array.isArray(B.b.jp)&&B.b.jp.length)T(B.b.jp.join(' '),B.x1-6,-84,'italic 15px '+VD.F,'right');
     /* beats */
     const bb=B.beats;
     bb.forEach((E,bi)=>{const bt=E.bt,x=E.x;
-      if(bt.ch)T(bt.ch,x,-62,'bold 20px Arial','left');
-      if(bt.tx)T(bt.tx,x,-44,'italic 15px Arial','left');
-      if(bt.dy)T(bt.dy,x,staffH+70,'italic bold 18px Arial');
-      if(bt.fe){T('𝄐',x,-30,'20px Arial');}
+      if(bt.ch)T(bt.ch,x,-62,'bold 20px '+VD.F,'left');
+      if(bt.tx)T(bt.tx,x,-44,'italic 15px '+VD.F,'left');
+      if(bt.dy)T(bt.dy,x,staffH+70,'italic bold 18px '+VD.F);
+      if(bt.fe){T('𝄐',x,-30,'20px '+VD.F);}
       const ks=Object.keys(bt.n).map(Number).sort((a,b)=>a-b);
       if(!bt.r)for(const s of ks){const nt=bt.n[s],y=ys(s);
-        let txt=nt.x?'x':nt.t?'':String(nt.f);if(nt.g)txt='('+txt+')';if(o.tech&&nt.hm&&!nt.t)txt='<'+txt+'>';
-        const fs=E.gr?13:18;g.font='bold '+fs+'px Arial';if(txt){const w=g.measureText(txt).width+5;g.fillStyle='#fff';g.fillRect(x-w/2,y-fs/2-2,w,fs+4);T(txt,x,y+1,'bold '+fs+'px Arial');}
+        let txt=nt.x?'x':nt.t?'':String(nt.f);if(nt.g)txt='('+txt+')';if(nt.hm&&!nt.t)txt='<'+txt+'>';
+        const fs=E.gr?13:18;g.font='bold '+fs+'px '+VD.F;if(txt){const w=g.measureText(txt).width+5;g.fillStyle='#fff';g.beginPath();g.roundRect(x-w/2-1,y-fs/2-3,w+2,fs+6,6);g.fill();T(txt,x,y+1,'700 '+(fs+2)+'px '+VD.F);}
         const fi=fl.indexOf(E);
         const nx=()=>{for(let j=fi+1;j<fl.length;j++){const n=fl[j].bt.n[s];if(n&&!fl[j].bt.r)return {E:fl[j],n};if(fl[j].bt.gr)continue;if(fl[j].bt.n[s]===undefined&&j>fi+1)break;}return null;};
         const pv=()=>{for(let j=fi-1;j>=0;j--){const n=fl[j].bt.n[s];if(n&&!fl[j].bt.r)return {E:fl[j],n};}return null;};
         g.strokeStyle=INK;g.fillStyle=INK;g.lineWidth=1.8;
         if(nt.t){const p=pv();if(p){g.beginPath();g.moveTo(p.E.x+6,y-9);g.quadraticCurveTo((p.E.x+x)/2,y-27,x-4,y-9);g.stroke();}}
-        if(o.tech){
+        {
         const N=nt.h||nt.sl==='sl'||nt.sl==='ss'?nx():null;
-        if(nt.h&&N){g.beginPath();g.moveTo(x+4,y-12);g.quadraticCurveTo((x+N.E.x)/2,y-32,N.E.x-4,y-12);g.stroke();T(N.n.f>=nt.f?'H':'P',(x+N.E.x)/2,y-30,'bold 12px Arial');}
+        if(nt.h&&N){g.beginPath();g.moveTo(x+4,y-12);g.quadraticCurveTo((x+N.E.x)/2,y-32,N.E.x-4,y-12);g.stroke();}
         if((nt.sl==='sl'||nt.sl==='ss')&&N){const up=N.n.f>=nt.f;g.beginPath();g.moveTo(x+11,y+(up?6:-6));g.lineTo(N.E.x-11,y+(up?-6:6));g.stroke();}
         if(nt.sl==='sib'||nt.sl==='sia'){g.beginPath();g.moveTo(x-20,y+(nt.sl==='sib'?9:-9));g.lineTo(x-11,y);g.stroke();}
         if(nt.sl==='sod'||nt.sl==='sou'){g.beginPath();g.moveTo(x+11,y);g.lineTo(x+20,y+(nt.sl==='sod'?9:-9));g.stroke();}
-        const bp=bendPts(nt);if(bp){const mx=Math.max(...bp.map(q=>q[1])),lb=mx<=2?'½':mx<=4?'full':mx<=6?'1½':'2';g.beginPath();g.moveTo(x+9,y-6);g.quadraticCurveTo(x+22,y-8,x+24,y-24);g.stroke();g.beginPath();g.moveTo(x+24,y-28);g.lineTo(x+19,y-19);g.lineTo(x+29,y-19);g.closePath();g.fill();T(lb,x+24,y-38,'bold 13px Arial');}
+        const bp=bendPts(nt);if(bp){const mx=Math.max(...bp.map(q=>q[1])),lb=mx<=2?'½':mx<=4?'full':mx<=6?'1½':'2';g.beginPath();g.moveTo(x+9,y-6);g.quadraticCurveTo(x+22,y-8,x+24,y-24);g.stroke();g.beginPath();g.moveTo(x+24,y-28);g.lineTo(x+19,y-19);g.lineTo(x+29,y-19);g.closePath();g.fill();T(lb,x+24,y-38,'bold 13px '+VD.F);}
         if(nt.v){g.beginPath();for(let q=0;q<=24;q++){const px=x-12+q,py=-14+Math.sin(q/2.2)*3;q?g.lineTo(px,py):g.moveTo(px,py);}g.stroke();}
-        if(nt.pm){T('P.M.',x,-26,'bold 12px Arial');}
-        if(nt.ac){T('>',x,-30,'bold 15px Arial');}
+        if(nt.pm){T('P.M.',x,-26,'bold 12px '+VD.F);}
+        if(nt.ac){T('>',x,-30,'bold 15px '+VD.F);}
         if(nt.st){g.beginPath();g.arc(x,-30,2.2,0,7);g.fill();}
         }
       }
@@ -1415,25 +1427,25 @@ function tabFrame(g,L,cx,FW,sc,dy,o){
           if(nxt&&lev(nxt.bt.d)>=m){g.beginPath();g.moveTo(E.x-1,y);g.lineTo(nxt.x+1,y);g.stroke();}
           else if(!(prv&&lev(prv.bt.d)>=m)){const dir=i===0?1:-1;g.beginPath();g.moveTo(E.x,y);g.lineTo(E.x+dir*10,y);g.stroke();}});}});
       /* tuplets: the number over each run */
-      let run=[];const flush=()=>{if(run.length){const n=tupN(run[0].bt);g.fillStyle=INK;T(String(n),(run[0].x+run[run.length-1].x)/2,base+len+16,'bold 14px Arial');}run=[];};
+      let run=[];const flush=()=>{if(run.length){const n=tupN(run[0].bt);g.fillStyle=INK;T(String(n),(run[0].x+run[run.length-1].x)/2,base+len+16,'bold 14px '+VD.F);}run=[];};
       bb.forEach(E=>{const n=tupN(E.bt);if(n&&(!run.length||tupN(run[0].bt)===n)){run.push(E);if(run.length===n)flush();}else{flush();if(n)run=[E];}});flush();
     }
   }
   g.restore();
 }
 async function pickCodec(w,h,br){
-  for(const c of ['avc1.640033','avc1.640028','avc1.4d0028','avc1.42001f']){try{const sp=await VideoEncoder.isConfigSupported({codec:c,width:w,height:h,bitrate:br,framerate:30});if(sp.supported)return {codec:c,kind:'avc'};}catch(e){}}
-  try{const sp=await VideoEncoder.isConfigSupported({codec:'vp09.00.10.08',width:w,height:h,bitrate:br,framerate:30});if(sp.supported)return {codec:'vp09.00.10.08',kind:'vp9'};}catch(e){}
+  for(const c of ['avc1.640033','avc1.64002a','avc1.640028','avc1.4d0028','avc1.42001f']){try{const sp=await VideoEncoder.isConfigSupported({codec:c,width:w,height:h,bitrate:br,framerate:60});if(sp.supported)return {codec:c,kind:'avc'};}catch(e){}}
+  try{const sp=await VideoEncoder.isConfigSupported({codec:'vp09.00.10.08',width:w,height:h,bitrate:br,framerate:60});if(sp.supported)return {codec:'vp09.00.10.08',kind:'vp9'};}catch(e){}
   return null;}
 async function makeVideo(from,to,o={}){
   if(!window.VideoEncoder||!window.VideoFrame)throw new Error('nosupport');
   await loadMux();
-  /* v1.0.22: 1080p at 16 Mbps (falls back to 720p) so the video stays sharp when it is pasted onto a phone video and enlarged */
-  let FW=o.w||1920,FH=o.h||1080,BR=o.bitrate||16e6,pc=o.canvas?{codec:'x',kind:'avc'}:await pickCodec(FW,FH,BR);
-  if(!pc&&!o.w){FW=1280;FH=720;BR=8e6;pc=await pickCodec(FW,FH,BR);}
+  /* v1.0.22: 1080p, 60 fps, 24 Mbps (falls back to 720p) so the video stays sharp when it is pasted onto a phone video and enlarged */
+  let FW=o.w||1920,FH=o.h||1080,BR=o.bitrate||24e6,pc=o.canvas?{codec:'x',kind:'avc'}:await pickCodec(FW,FH,BR);
+  if(!pc&&!o.w){FW=1280;FH=720;BR=12e6;pc=await pickCodec(FW,FH,BR);}
   if(!pc)throw new Error('nosupport');
   const codec=pc.codec,kind=pc.kind;
-  const FPS=30,LEAD=1000,TAIL=2500,spd=(db.set.speed||100)/100,prog=o.progress||(()=>{});
+  const FPS=60,LEAD=1000,TAIL=2500,spd=(db.set.speed||100)/100,prog=o.progress||(()=>{});
   let tempo=song.tempo;for(let j=0;j<=from;j++)if(song.bars[j].tp)tempo=song.bars[j].tp;
   const tl=[];let t=0;
   for(let i=from;i<=to;i++){const b=song.bars[i];if(i>from&&b.tp)tempo=b.tp;const mpt=60000/(tempo*TPQ)/spd;b.b.forEach((bt,k)=>{tl.push({bar:i-from,beat:k,t});t+=beatTicks(bt)*mpt;});}
@@ -1445,10 +1457,18 @@ async function makeVideo(from,to,o={}){
   const xAt=ms=>{if(ms<=kf[0].t)return kf[0].x;for(let i=1;i<kf.length;i++){if(ms<=kf[i].t){const a=kf[i-1],b=kf[i],d=b.t-a.t;return d<=0?b.x:a.x+(b.x-a.x)*(ms-a.t)/d;}}return kf[kf.length-1].x;};
   /* the camera follows the cursor but stops when the last bar is at the right edge, so the video ends on the last tabs and the cursor runs to the end */
   const camMax=Math.max(L.endX-viewW/2+30,viewW/2*0+L.fl[0].x);
-  const paint=ms=>{const x=xAt(ms),cam=Math.min(x,camMax),cxp=FW/2+(x-cam)*sc;g.setTransform(1,0,0,1,0,0);g.fillStyle='#fff';g.fillRect(0,0,FW,FH);
+  const loadF=async()=>{try{await Promise.all([document.fonts.load('700 20px Heebo'),document.fonts.load('800 20px Heebo')]);}catch(e){}};await loadF();
+  const M=Math.round(FW*0.018),cT=dy+L.topU*sc-4*sc,cH=rowH*sc+8*sc,cR=Math.round(FH*0.03);
+  const paint=ms=>{const x=xAt(ms),cam=Math.min(x,camMax),cxp=FW/2+(x-cam)*sc;g.setTransform(1,0,0,1,0,0);g.fillStyle=VD.DESK;g.fillRect(0,0,FW,FH);
+    g.save();g.shadowColor='rgba(30,30,40,.14)';g.shadowBlur=FH*0.03;g.shadowOffsetY=FH*0.008;g.fillStyle='#fff';g.beginPath();g.roundRect(M,cT,FW-2*M,cH,cR);g.fill();g.restore();
+    g.save();g.beginPath();g.roundRect(M,cT,FW-2*M,cH,cR);g.clip();
     tabFrame(g,L,cam,FW,sc,dy,o);
-    const top=dy+L.topU*sc+14*sc,bh=(rowH-28)*sc;g.fillStyle='rgba(47,111,236,.10)';g.fillRect(cxp-22*sc/1.5,top,44*sc/1.5,bh);g.fillStyle=VD.BLUE;g.fillRect(cxp-1.5*sc/1.5,top,3*sc/1.5,bh);
-    if(o.title!==false){g.fillStyle='#222';g.font='bold '+Math.round(FH*0.05)+'px Arial, sans-serif';g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText(song.title||'',FW/2,Math.max(30,dy/2-20));}};
+    const top=cT+10*sc,bh=cH-20*sc,hw=22*sc/1.5;const gr=g.createLinearGradient(cxp-hw,0,cxp+hw,0);gr.addColorStop(0,'rgba(47,111,236,0)');gr.addColorStop(.5,'rgba(47,111,236,.16)');gr.addColorStop(1,'rgba(47,111,236,0)');
+    g.fillStyle=gr;g.fillRect(cxp-hw,top,2*hw,bh);g.fillStyle=VD.BLUE;g.beginPath();g.roundRect(cxp-2*sc/1.5,top,4*sc/1.5,bh,2*sc/1.5);g.fill();
+    g.restore();
+    const pw=FW-2*M-2*cR,py=cT+cH+Math.max(14,(FH-cT-cH)*0.18),pf=Math.max(0,Math.min(1,ms/total)),ph=Math.max(5,FH*0.006);
+    g.fillStyle='#dcdad4';g.beginPath();g.roundRect(M+cR,py,pw,ph,ph/2);g.fill();if(pf>0){g.fillStyle=VD.BLUE;g.beginPath();g.roundRect(M+cR,py,Math.max(ph,pw*pf),ph,ph/2);g.fill();}
+    if(o.title!==false){g.fillStyle=VD.INK;g.font='700 '+Math.round(FH*0.05)+'px '+VD.F;g.textAlign='center';g.textBaseline='middle';g.direction='rtl';g.fillText(song.title||'',FW/2,Math.max(30,cT/2));}};
   if(o.canvas){paint(o.at||0);return cv;}
   const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:kind,width:FW,height:FH},fastStart:'in-memory'});
   let err=null;const enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>{err=e;}});
@@ -1510,7 +1530,7 @@ document.querySelectorAll('[data-fx]').forEach(k=>k.addEventListener('click',()=
 document.querySelectorAll('[data-pop]').forEach(k=>k.addEventListener('click',()=>openPop(k.dataset.pop)));
 on('kDot',()=>{closePop();toggleDot();});on('kTrip',()=>{closePop();toggleTrip();});on('kRest',()=>{closePop();toggleRest();});
 on('kUp',()=>{closePop();strMove(-1);});on('kDown',()=>{closePop();strMove(1);});on('kPrev',()=>{closePop();prev();});on('kNext',()=>{closePop();next();});
-on('kIns',()=>{closePop();insBeat();});on('kChord',chordDlg);on('kPick',cyclePick);on('kMore',()=>{const r=$('kMore').getBoundingClientRect();openCtx(r.left+r.width/2,r.top-330);});on('kBend',()=>bendDlg());on('kFx2',fxDlg);on('kDel',()=>{closePop();del();});on('kUndo',()=>{closePop();doUndo();});on('kRedo',()=>{closePop();doRedo();});
+on('kIns',()=>{closePop();insBeat();});on('kCopy',()=>copySel());on('kPaste',()=>paste());on('kPick',cyclePick);on('kBend',()=>bendDlg());on('kFx2',fxDlg);on('kDel',()=>{closePop();del();});on('kUndo',()=>{closePop();doUndo();});on('kRedo',()=>{closePop();doRedo();});
 on('kPlay',togglePlay);on('kStop',()=>{closePop();stopPlay();});
 on('kLoop',()=>{db.set.loop=!db.set.loop;if(!db.set.loop)db.set.trn=false;save();applyPlayerSettings();ui();
   if(db.set.loop&&sel){const r=selRange();toast(r.s.bar===r.e.bar?'לולאה על תיבה '+(r.s.bar+1):'לולאה על תיבות '+(r.s.bar+1)+'–'+(r.e.bar+1));}else if(!db.set.loop&&api){try{api.playbackRange=null;}catch(e){}}
@@ -1523,7 +1543,7 @@ on('kKeys',()=>{db.set.keys=db.set.keys===false;save();ui();drawCursor(false);})
 on('gDur',()=>{closePop();db.set.grp=db.set.grp==='dur'?null:'dur';save();ui();drawCursor(false);});
 on('gFx',()=>{closePop();db.set.grp=db.set.grp==='fx'?null:'fx';save();ui();drawCursor(false);});
 on('bHear',()=>{db.set.hear=db.set.hear===false;save();ui();if(db.set.hear&&sfState<2)loadSF();toast(db.set.hear?'צליל בכתיבה: פועל':'צליל בכתיבה: כבוי');});
-on('bLib',libDlg);on('bSet',setDlg);on('bTempo',tempoDlg);on('bTun',tuningDlg);on('bCapo',capoDlg);on('bTr',trDlg);on('bBar',barDlg);on('bExport',()=>exportDlg(sel?selRange().s.bar:undefined,sel?selRange().e.bar:undefined));
+on('bLib',libDlg);on('bSet',setDlg);on('bTempo',tempoDlg);on('bTun',()=>tuningDlg());on('bChord',()=>chordDlg());on('bMore',()=>{const r=$('bMore').getBoundingClientRect();openCtx(r.left+r.width/2,r.bottom);});on('bTr',trDlg);on('bBar',barDlg);on('bExport',()=>exportDlg(sel?selRange().s.bar:undefined,sel?selRange().e.bar:undefined));
 /* v1.0.14: keyboard shortcuts as in Guitar Pro. Keys are read by their physical position (e.code), so they also work with a Hebrew layout */
 document.addEventListener('keydown',e=>{
   if(!ov.hidden||!$('ask').hidden){if(e.key==='Escape'){$('ask').hidden=true;closeDlg();}return;}
