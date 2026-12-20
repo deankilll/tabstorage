@@ -14,5 +14,5 @@
 
 - alphaTab 1.9.0 (MPL-2.0), https://github.com/CoderLine/alphaTab. `alphaTab.min.js` is the published build with two small patches: Html5Canvas keeps a scratch 2D context outside beginRender/endRender (so bend skylines can be measured in the canvas engine), and tab rhythm stems start below the staff. See `licenses/alphaTab-LICENSE.txt`.
 - Bravura music font (SIL Open Font License), embedded in `font.js`. See `licenses/Bravura-OFL.txt`.
-- Sonivox soundfont shipped with alphaTab (Apache-2.0), embedded in `soundfont.js`. See `licenses/sonivox-soundfont-LICENSE.txt`.
+- GeneralUser GS soundfont by S. Christian Collins (free to use and redistribute), trimmed to the guitar and bass presets and compressed to SF3, embedded in `soundfont.js`. See `licenses/GeneralUser-GS-LICENSE.txt`.
 - mp4-muxer (MIT), https://github.com/Vanilagy/mp4-muxer, embedded as `mp4-muxer.js` for exporting the playing video. See `licenses/mp4-muxer-LICENSE.txt`.
