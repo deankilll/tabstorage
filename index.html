@@ -82,7 +82,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 
 <style>
 #sheet{touch-action:pan-x pan-y;flex:1;overflow:auto;position:relative;padding:10px 8px 24px;direction:ltr;-webkit-overflow-scrolling:touch}
-#zm{position:sticky;top:4px;height:0;z-index:6;display:flex;gap:2px;direction:ltr;pointer-events:none}#zm button{pointer-events:auto;height:34px;min-width:34px;padding:0 8px;border:1px solid var(--line,#ddd);background:rgba(255,255,255,.92);color:var(--ink,#222);font:600 14px Heebo,sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)}#zm button:first-child{border-radius:10px 0 0 10px}#zm button:last-child{border-radius:0 10px 10px 0}#zm{margin-left:4px;width:max-content}
+#zm{position:sticky;top:4px;height:0;z-index:6;display:flex;gap:2px;direction:ltr;pointer-events:none}/* v1.0.26: dark pill, so the zoom buttons stay visible on the white paper and on the light desk */
+#zm button{pointer-events:auto;height:34px;min-width:34px;padding:0 8px;border:0;background:rgba(36,38,44,.84);color:#fff;font:600 14px Heebo,sans-serif;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}#zm button+button{border-left:1px solid rgba(255,255,255,.18)}#zm button:active{background:rgba(47,111,236,.95)}#zm button:first-child{border-radius:10px 0 0 10px}#zm button:last-child{border-radius:0 10px 10px 0}#zm{margin-left:4px;width:max-content}
 #paper{position:relative;background:#fff;color:#111;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 6px 24px -12px rgba(0,0,0,.25);max-width:1100px;margin:0 auto;min-height:220px}
 #at{position:relative}
 .fgr{display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}.fgr small{color:var(--mut);min-width:56px;text-align:center}
@@ -283,7 +284,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.25';
+const VERSION='v1.0.26';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
