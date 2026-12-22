@@ -289,7 +289,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.30';
+const VERSION='v1.0.31';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
@@ -444,8 +444,8 @@ function initAT(){
   api.error.on(e=>console.error('alphaTab',e));
   api.playerStateChanged.on(e=>{if(e.state===1)mCI=(!isPlaying0&&!!db.set.countIn);else mCI=false;isPlaying0=e.state===1;setPlayIcon(e.state===1);$('paper').classList.toggle('playing',e.state===1);});
   api.soundFontLoaded.on(()=>{sfState=2;$('kPlay').disabled=false;if(playWanted){playWanted=false;startPlay();}});
-  try{api.midiEventsPlayedFilter=[alphaTab.midi.MidiEventType.AlphaTabMetronome];api.midiEventsPlayed.on(e=>{if(!db.set.metro||mCI)return;for(const ev of e.events)if(ev.isMetronome)mClick(ev.metronomeNumerator===0);});}catch(e){console.error('metro',e);}
-  api.playerFinished&&api.playerFinished.on(()=>setPlayIcon(false));
+  try{api.midiEventsPlayedFilter=[alphaTab.midi.MidiEventType.AlphaTabMetronome];api.midiEventsPlayed.on(e=>{if(!db.set.metro||mCI||!mMain||api.playerState!==1)return;for(const ev of e.events)if(ev.isMetronome)metroEvent(ev);});}catch(e){console.error('metro',e);}
+  api.playerFinished&&api.playerFinished.on(()=>{mMain=false;mCancel();setPlayIcon(false);});
   api.playerPositionChanged&&api.playerPositionChanged.on(e=>{const t=e.currentTick;if(db.set.trn&&isPlaying()&&t+TPQ<trLast)trBump();trLast=t;});
   applyPlayerSettings();
 }
@@ -477,7 +477,21 @@ let mAc=null,mBuf=null,mBusy=false,mCI=false,isPlaying0=false; /* mCI: the count
 const mB64=t=>{t=atob(t);const u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer;};
 async function mInit(){if(mBuf||mBusy){try{if(mAc&&mAc.state!=='running')await mAc.resume();}catch(e){}return;}mBusy=true;
   try{mAc=mAc||new (window.AudioContext||window.webkitAudioContext)();await mAc.resume();mBuf={n:await mAc.decodeAudioData(mB64(MC.n)),a:await mAc.decodeAudioData(mB64(MC.a))};}catch(e){console.error('metro',e);}mBusy=false;}
-function mClick(accent){if(!mBuf||!mAc||mAc.state!=='running')return;const s=mAc.createBufferSource(),g=mAc.createGain();s.buffer=mBuf[accent?'a':'n'];g.gain.value=(db.set.metroVol==null?75:db.set.metroVol)/100;s.connect(g);g.connect(mAc.destination);s.start(0);}
+/* v1.0.31: the click is played only while the real playback runs (mMain), never for the one-shot note preview. The events arrive in late batches (more jitter at slow speeds), so each event only measures the phase: the length of the beat is in the event (divided by the speed), the click of the NEXT beat is scheduled on the audio clock, and the phase is pulled toward the earliest arrival */
+let mMain=false,mIdeal=0,mPer=0,mPend=null,mBar=0,mMax=-1;
+function mCancel(){if(mPend){try{mPend.s.stop();}catch(e){}mPend=null;}mIdeal=0;mBar=0;mMax=-1;}
+function barStart(t){try{const tc=api.tickCache;for(const mb of api.score.masterBars){const a=tc&&tc.getMasterBarStart?tc.getMasterBarStart(mb):mb.start;if(t>=a&&t<a+mb.calculateDuration())return t===a;}}catch(e){}return null;}
+function metroEvent(ev){const now=performance.now(),per=(ev.metronomeDurationInMilliseconds||600)/((api&&api.playbackSpeed)||1),k=ev.metronomeNumerator;
+  if(k===0&&mMax>=0)mBar=mMax+1;mMax=k===0?0:Math.max(mMax,k);
+  let jump=false;
+  if(!mIdeal||now-mIdeal>mPer*2.5+300){mIdeal=now;jump=true;}
+  else{mIdeal+=mPer;const err=now-mIdeal;if(err<0)mIdeal=now;else if(err>per*.45){mIdeal=now;jump=true;}else mIdeal+=err*.06;if(err<-per*.45)jump=true;}
+  if(jump&&mPend){try{mPend.s.stop();}catch(e){}mPend=null;}
+  const played=mPend;mPend=null;mPer=per;
+  if(!played)mClick(k===0);
+  const bs=barStart(ev.tick+(ev.metronomeDurationInTicks||0)),acc=bs===null?(mBar>0&&k+1>=mBar):bs;
+  const at=mIdeal+per,s=mClick(acc,Math.max(0,(at-now)/1000));if(s)mPend={s,t:at};}
+function mClick(accent,delay){if(!mBuf||!mAc||mAc.state!=='running')return;const s=mAc.createBufferSource(),g=mAc.createGain();s.buffer=mBuf[accent?'a':'n'];g.gain.value=(db.set.metroVol==null?75:db.set.metroVol)/100;s.connect(g);g.connect(mAc.destination);s.start(mAc.currentTime+(delay||0));return s;}
 function applyPlayerSettings(){if(!api)return;api.metronomeVolume=0;if(db.set.metro)mInit();api.countInVolume=db.set.countIn?1:0;api.isLooping=!!db.set.loop;api.playbackSpeed=db.set.speed/100;}
 
 /* ---------- cursor ---------- */
@@ -737,7 +751,7 @@ function startPlay(){
   if(resumeOK&&pausedAt&&(pausedAt.bar!==cur.bar||pausedAt.beat!==cur.beat))resumeOK=false;
   if(!resumeOK){api.tickPosition=lr?lr.startTick:fromZero?0:beatTick(sel?selRange().s:cur);if(db.set.trn){db.set.speed=db.set.trA;try{api.playbackSpeed=db.set.speed/100;}catch(e){}save();ui();}}
   trLast=0;fromZero=false;
-  resumeOK=false;api.play();
+  resumeOK=false;mCancel();mMain=true;api.play();
 }
 let silentEl=null;
 function silentWav(){const n=4410,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
@@ -747,11 +761,11 @@ function unmuteIOS(){if(silentEl)return;try{silentEl=document.createElement('aud
 function warmAudio(){unmuteIOS();try{const o=api&&api.player&&api.player.output;if(o&&o.activate)o.activate();}catch(e){}}
 function togglePlay(){
   closePop();warmAudio();if(db.set.metro)mInit();
-  if(isPlaying()){api.pause();resumeOK=true;pausedAt={bar:cur.bar,beat:cur.beat};return;}
+  if(isPlaying()){mMain=false;mCancel();api.pause();resumeOK=true;pausedAt={bar:cur.bar,beat:cur.beat};return;}
   if(sfState<2){playWanted=true;toast(S.loadingSound);loadSF();return;}
   startPlay();
 }
-function stopPlay(){if(api){api.stop();resumeOK=false;}setPlayIcon(false);}
+function stopPlay(){mMain=false;mCancel();if(api){api.stop();resumeOK=false;}setPlayIcon(false);}
 
 /* ---------- dialogs ---------- */
 const ov=$('ov');let dlgClose=null;
