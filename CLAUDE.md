@@ -28,7 +28,7 @@
 אפליקציית ווב סטטית, ללא build וללא שרת. מתארחת ב-GitHub Pages (`.nojekyll`): `https://deankilll.github.io/tabstorage/`. עורך טאבים בסגנון Guitar Pro לטלפון ולמחשב.
 
 - `index.html` (~156KB): כל האפליקציה בקובץ אחד: CSS, HTML, ו-JS בבלוק `<script>` אחד. אין מודולים.
-- `alphaTab.min.js`: מנוע התווים והניגון (alphaTab 1.9.0) **עם שני תיקונים מקומיים** (ראו README). לא מחליפים בגרסה חדשה בלי להחיל אותם מחדש.
+- `alphaTab.min.js`: מנוע התווים והניגון (alphaTab 1.9.0) **עם ארבעה תיקונים מקומיים** (ראו README). לא מחליפים בגרסה חדשה בלי להחיל אותם מחדש.
 - `font.js`: גופן Bravura מוטמע (`window.TAB_FONT`). `soundfont.js`: סאונד-פונט מוטמע לניגון. `mp4-muxer.js`: לייצוא וידאו.
 - `sw.js` + `manifest.webmanifest` + `icon-*.png` + `apple-touch-icon.png`: PWA ועבודה אופליין. דף האפליקציה נטען network-first, השאר מהמטמון. שינוי ברשימת הקבצים (`CORE`) חייב עדכון גרסה.
 - `licenses/`: רישיונות צד שלישי. פרטים ב-`README.md`.
