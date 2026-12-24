@@ -58,9 +58,10 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 @media (max-width:380px){.spd .k{width:34px!important}.spd output{min-width:34px!important}}
 #bHear svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#bHear{color:var(--mut)}.trw{display:flex;align-items:center;gap:2px;justify-self:start}.stm .trw{display:none!important}#bHear.on{color:var(--acc)}
 #bEdit,#stuT{display:none}
-.stm #bLib,.stm .songbar,.stm .top .tl>*,.stm .brand,.stm .keys,.stm #kKeys,.stm #cur,.stm #selLayer{display:none!important}.stm #curCol{background:rgba(47,111,236,.14);box-shadow:inset 2px 0 0 rgba(47,111,236,.75)}
+.stm #bLib,.stm .songbar,.stm .brand,.stm .keys,.stm #kKeys,.stm #cur{display:none!important}.stm #curCol{background:rgba(47,111,236,.14);box-shadow:inset 2px 0 0 rgba(47,111,236,.75)}
 .stm #bEdit{display:inline-flex;justify-self:start;height:34px;font-size:13px;padding:0 10px}
 .stm #stuT{display:block;font-weight:700;color:var(--ink);max-width:min(56vw,520px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px}
+@media (max-width:599px){.stm #bExport span{display:none}.stm #stuT{max-width:calc(100vw - 210px)}}
 .stm .tp{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .stm .tp .k{height:50px}.stm .tp .k svg{width:26px;height:26px}
 .stm .spd{grid-column:1/-1;justify-content:center;gap:10px}.stm .spd .k{width:48px;height:44px}
@@ -310,7 +311,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.36';
+const VERSION='v1.0.37';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
@@ -649,13 +650,13 @@ function dragSel(cx,cy){const h=atPt(cx,cy);if(!h||!sel)return;sel.b={bar:h.bar,
   const sr=sheet.getBoundingClientRect();if(cy<sr.top+50)sheet.scrollTop-=14;else if(cy>sr.bottom-50)sheet.scrollTop+=14;}
 atEl.addEventListener('pointerdown',e=>{if(e.button!==0)return;const h=atPt(e.clientX,e.clientY);if(!h)return;
   g={id:e.pointerId,mouse:e.pointerType==='mouse',x0:e.clientX,y0:e.clientY,h0:h,mode:'tap',shift:e.shiftKey&&!stu,timer:0};
-  /* v1.0.25: in the student view a tap only sets where playing starts; nothing is selected or edited */
-  if(!g.mouse&&!stu)g.timer=setTimeout(()=>{if(g&&g.mode==='tap'){g.mode='sel';startSel(g.h0);}},430);});
+  /* v1.0.25: in the student view a tap only sets where playing starts; nothing is edited. v1.0.37: bars can be selected there too, for the loop and the trainers */
+  if(!g.mouse)g.timer=setTimeout(()=>{if(g&&g.mode==='tap'){g.mode='sel';startSel(g.h0);}},430);});
 window.addEventListener('pointermove',e=>{if(!g||e.pointerId!==g.id)return;const d=Math.hypot(e.clientX-g.x0,e.clientY-g.y0);
-  if(g.mode==='tap'){if(g.mouse){if(d>6){if(stu){g=null;return;}g.mode='sel';startSel(g.h0);}}else if(d>10){clearTimeout(g.timer);g=null;return;}}
+  if(g.mode==='tap'){if(g.mouse){if(d>6){g.mode='sel';startSel(g.h0);}}else if(d>10){clearTimeout(g.timer);g=null;return;}}
   if(g.mode==='sel')dragSel(e.clientX,e.clientY);});
 window.addEventListener('pointerup',e=>{if(!g||e.pointerId!==g.id)return;clearTimeout(g.timer);const G=g;g=null;
-  if(G.mode==='tap'){if(stu){tapTo(G.h0,false);return;}const z=zoneAt(G.x0,G.y0);if(z==='song'){songDlg();return;}if(z==='tempo'){tempoDlg();return;}if(typeof z==='number'){tsDlg(z);return;}tapTo(G.h0,G.shift);}else if(!G.mouse)openCtx(e.clientX,e.clientY);});
+  if(G.mode==='tap'){if(stu){tapTo(G.h0,false);return;}const z=zoneAt(G.x0,G.y0);if(z==='song'){songDlg();return;}if(z==='tempo'){tempoDlg();return;}if(typeof z==='number'){tsDlg(z);return;}tapTo(G.h0,G.shift);}else if(!G.mouse&&!stu)openCtx(e.clientX,e.clientY);});
 window.addEventListener('pointercancel',e=>{if(g&&e.pointerId===g.id){clearTimeout(g.timer);g=null;}});
 atEl.addEventListener('touchmove',e=>{if(g&&g.mode==='sel')e.preventDefault();},{passive:false});
 /* v1.0.23: zoom the tab itself with two fingers (pinch) or Ctrl + mouse wheel / trackpad pinch. The browser's own page zoom is off. */
@@ -1089,7 +1090,7 @@ function setDlg(){openDlg(S.settings,b=>{
    drawT();b.append(tw);}
   b.append(h('div',{class:'fld'},h('span',{text:'מאמן מטרונום'}),swtch(!!db.set.fd,v=>{db.set.fd=v;if(v){db.set.loop=true;db.set.metro=true;}save();applyPlayerSettings();fdReset();ui();})));
   b.append(h('div',{class:'fld'},h('span',{text:S.zoom}),stepper(db.set.zoom,50,200,10,v=>{db.set.zoom=v;save();render();},v=>v+'%')));
-  b.append(h('div',{class:'btns'},h('button',{class:'bt',text:'קיצורי מקלדת',on:{click:kbDlg}})));
+  if(!stu)b.append(h('div',{class:'btns'},h('button',{class:'bt',text:'קיצורי מקלדת',on:{click:kbDlg}})));
   b.append(h('p',{class:'note',text:'נוצר על ידי דין קילשטיין · TabStorage '+VERSION}));
 });}
 /* bar */
