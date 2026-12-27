@@ -263,7 +263,7 @@ textarea.lyr{display:block;width:100%;box-sizing:border-box;min-height:150px;fon
 <style>
 .ov{position:fixed;inset:0;background:rgba(10,10,14,.45);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .ov[hidden]{display:none}
-.dlg{background:var(--panel);width:100%;max-width:560px;max-height:88dvh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px -10px rgba(0,0,0,.4)}
+.dlg{background:var(--panel);width:100%;max-width:560px;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px -10px rgba(0,0,0,.4)}
 @media (min-width:700px){.ov{align-items:center}.dlg{border-radius:18px}}
 .dh{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-bottom:8px}
 .dh h2{margin:0;text-align:center;font-size:18px;font-weight:700}
@@ -313,7 +313,7 @@ pre.tx{direction:ltr;text-align:left;background:var(--key);border:1px solid var(
 <script src="alphaTab.min.js"></script>
 <script>
 {
-const VERSION='v1.0.38';
+const VERSION='v1.0.39';
 const S={
   newSong:'שיר חדש',example:'דוגמה',bar:'תיבה',of:'מתוך',saved:'נשמר',
   needNote:'קודם צריך תו על המיתר הזה',noTie:'אין תו קודם על המיתר הזה לקשת',
@@ -923,6 +923,15 @@ const ov=$('ov');let dlgClose=null;
 function openDlg(title,build,onClose){$('dlgT').textContent=title;const b=$('dlgB');b.innerHTML='';build(b);ov.hidden=false;dlgClose=onClose||null;closePop();}
 function closeDlg(){ov.hidden=true;$('dlgB').innerHTML='';if(dlgClose){const f=dlgClose;dlgClose=null;f();}}
 $('dlgX').onclick=closeDlg;ov.addEventListener('click',e=>{if(e.target===ov)closeDlg();});
+/* v1.0.39: while a dialog is open only what is inside it scrolls. A drag that nothing in the dialog can scroll with (title, buttons, a short list, the end of a list) is stopped, so on iPhone it doesn't pull the whole app */
+for(const o of [ov,$('ask')]){let x0=0,y0=0;
+  o.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+  o.addEventListener('touchmove',e=>{if(!e.cancelable)return;const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0,hz=Math.abs(dx)>Math.abs(dy);
+    if(e.touches.length===1){if(hz&&e.target.type==='range')return;
+      for(let n=e.target;n&&n!==o;n=n.parentElement){const c=getComputedStyle(n),k=hz?c.overflowX:c.overflowY;if(k!=='auto'&&k!=='scroll')continue;
+        const max=hz?n.scrollWidth-n.clientWidth:n.scrollHeight-n.clientHeight,at=hz?n.scrollLeft:n.scrollTop,d=hz?dx:dy;if(max<1)continue;
+        if(hz&&c.direction==='rtl'?(d>0?at>-max+1:at<0):(d>0?at>0:at<max-1))return;}}
+    e.preventDefault();},{passive:false});}
 function ask(text,yes){return new Promise(res=>{$('askT').textContent=text;$('askYes').textContent=yes||'אישור';$('ask').hidden=false;
   $('askYes').onclick=()=>{$('ask').hidden=true;res(true);};$('askNo').onclick=()=>{$('ask').hidden=true;res(false);};});}
 function h(tag,attrs,...kids){const e=document.createElement(tag);for(const k in attrs||{}){if(k==='on')for(const ev in attrs.on)e.addEventListener(ev,attrs.on[ev]);else if(k==='class')e.className=attrs[k];else if(k==='text')e.textContent=attrs[k];else e.setAttribute(k,attrs[k]);}kids.flat().forEach(c=>c!=null&&e.append(c));return e;}
@@ -1569,13 +1578,28 @@ async function readShare(name){
     const p=JSON.parse(new TextDecoder().decode(raw.subarray(2,2+ml)));p.b=decBars(raw.subarray(2+ml));return unpackSong(p);}
   const raw=fmt===1?await zipStream(body,'d'):fmt===2?body:null;if(!raw)throw new Error('fmt');
   return unpackSong(JSON.parse(new TextDecoder().decode(raw)));}
+/* v1.0.39: a link always shows its song in the student view. Whatever was open in the editor (a dialog, a question, a menu) is closed first, so it doesn't stay on top of the song
+   and doesn't write into it; a link that arrives twice, or a link of a song that is already here as it is, doesn't make another copy. */
+let lkN=0,lkOn=null;
+function shutAll(){const a=document.activeElement;if(a&&a!==document.body)a.blur();closePop();closeCtx();if(!$('ask').hidden)$('askNo').click();for(let i=0;i<3&&!ov.hidden;i++)closeDlg();}
 async function checkHash(){
   const name=shareHash();if(!name)return;
-  const src=crc32(new TextEncoder().encode(name)).toString(36);
-  const have=db.songs.find(x=>x.src===src);if(have){openSong(have.id);setStudent(true);return;}
-  try{const sg=await readShare(name);sg.src=src;db.songs.push(sg);save();openSong(sg.id);setStudent(true);}catch(e){console.error(e);toast(S.badLink);if(!IN_CLAUDE)try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}}
+  const n=++lkN;shutAll();if(stu&&lkOn&&lkOn.name===name&&lkOn.id===song.id)return;
+  const src=crc32(new TextEncoder().encode(name)).toString(36),have=()=>db.songs.find(x=>x.src===src);
+  let sg=have();
+  if(!sg){let r=null;try{r=await readShare(name);}catch(e){console.error(e);}
+    if(n!==lkN)return;
+    if(!r){toast(S.badLink);if(!IN_CLAUDE)try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}return;}
+    const key=x=>JSON.stringify(packSong(x,0,x.bars.length-1)),k=key(r);
+    sg=have()||db.songs.find(x=>!x.sample&&x.title===r.title&&x.bars.length===r.bars.length&&key(x)===k);
+    if(!sg){r.src=src;db.songs.push(r);sg=r;}
+    shutAll();}
+  openSong(sg.id);setStudent(true);lkOn={name,id:sg.id};
 }
 window.addEventListener('hashchange',checkHash);
+/* the same link again (the address doesn't change, so there is no hashchange), a page that comes back from the browser's memory, and a link that the installed app is opened with */
+window.addEventListener('popstate',checkHash);window.addEventListener('pageshow',e=>{if(e.persisted)checkHash();});
+if(window.launchQueue)try{launchQueue.setConsumer(()=>{if(song&&api)checkHash();});}catch(e){}
 async function copyText(t,okMsg,box){
   try{await navigator.clipboard.writeText(t);toast(okMsg);return true;}catch(e){}
   if(box){const inp=h('input',{type:'text',readonly:'',value:t,dir:'ltr',style:'width:100%;font-size:14px;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--key);color:var(--ink)'});
@@ -1934,7 +1958,7 @@ document.addEventListener('keydown',e=>{
 /* ---------- student mode ---------- */
 let stu=false;
 function setStudent(on){stu=!!on;document.body.classList.toggle('stm',stu);if(stu){vo=0;sel=null;drawSel();$('stuT').textContent=song.title||'';}ui();render();}
-function shareHash(){const n=decodeURIComponent((location.hash||'').slice(1));return /^tab-[0-9A-Za-z]+$/.test(n)?n:null;}
+function shareHash(){const m=/^#tab-[0-9A-Za-z]+/.exec(location.hash||'');return m?m[0].slice(1):null;}/* v1.0.39: a dot or a space that a chat app added after the link is ignored */
 on('bEdit',()=>{stopPlay();if(!IN_CLAUDE)try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}setStudent(false);});
 
 /* v1.0.15: student mode (?student=1, opened from the student page): play, slow down or speed up, loop, export,
@@ -1989,8 +2013,8 @@ function fromStudent(){
   if(!song){try{const sg=await readShare(sh);sg.src=crc32(new TextEncoder().encode(sh)).toString(36);db.songs.push(sg);db.cur=sg.id;save();}catch(e){console.error(e);addSample();if(!IN_CLAUDE)try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}toast(S.badLink);}
     song=db.songs.find(s=>s.id===db.cur)||db.songs[0];}
   initAT();render();ui();await checkHash();cloudInit();fromStudent();
-  /* v1.0.22: always open on the projects screen (new project / load an existing one), unless a shared link or the student page opened the app */
-  if(!STUDENT&&!shareHash()&&location.hash!=='#from-student')libDlg();})();
+  /* v1.0.39: the app opens on the last song; the song list opens from its button */
+})();
 setTimeout(loadSF,1200);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 window.__tab={setVoice,setTrack,addTrack,delTrack,importScore,transposeAll,undo:doUndo,get vo(){return vo},packSong,unpackSong,tabLayout,makeVideo,get atApi(){return api},barImages,keyMap,trKey,loopRange,pdfFrom,get set(){return db.set},selectBar,trChord,transpose,trDlg,get sel(){return sel},copySel,paste,selectAll,cloudSync,setCloud:c=>{cloud=c},get db(){return db},shareName,readShare,checkHash,diag:()=>({sf:sfState,ready:api.isReadyForPlayback,state:api.playerState}),renderEx,get song(){return song},get cur(){return cur},set cur(v){cur=v;moved()},api:()=>api,songTex,textTab,next,typeDigit,del,barDlg,textDlg:()=>textDlg()};

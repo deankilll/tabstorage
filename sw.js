@@ -1,7 +1,7 @@
-// TabStorage service worker — v1.0.38
+// TabStorage service worker — v1.0.39
 // The app page comes from the network first, so a new version shows up the next time the app is opened online.
 // Without a connection, the page, the music engine, the sound and the icons come from the cache, so the app works offline.
-const VERSION = 'tab-v1.0.38';
+const VERSION = 'tab-v1.0.39';
 const CORE = ['./', './index.html', './alphaTab.min.js', './font.js', './soundfont.js', './mp4-muxer.js', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 // Only this app's old caches are deleted: the other apps on deankilll.github.io (the lessons page too) keep theirs.
