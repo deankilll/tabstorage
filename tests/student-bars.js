@@ -1,5 +1,5 @@
 // A tab that a lesson opens on certain bars, the loop hint, the screen lock and the simple student screen. Made-up songs only.
-// Run: python3 -m http.server 8123 (in the project folder), then: node tests/student-bars.js   (SHOTS=/folder saves pictures, BROWSER=webkit)
+// Run: python3 -m http.server 8123 (in the project folder), then: node tests/student-bars.js   (SHOTS=/folder saves pictures, BROWSER=webkit, SIZE=phone or desktop runs one of them)
 const pw = require('playwright'), fs = require('fs'), path = require('path');
 const WK = process.env.BROWSER === 'webkit', ORIGIN = process.env.ORIGIN || 'http://localhost:8123', SHOTS = process.env.SHOTS, wait = ms => new Promise(r => setTimeout(r, ms));
 const bar = f => ({ ts: [4, 4], ro: false, rc: 0, b: [1, 2, 3, 4].map(s => ({ d: 4, dot: false, tu: false, r: false, n: { [s]: { f } } })) });
@@ -52,12 +52,33 @@ async function run(b, name, size) {
   for (const bars of [{ from: 8, to: 5 }, { from: 5, to: 61 }, { from: 0, to: 3 }, { from: 5 }, { from: '5', to: '6' }, 'x', null]) { f = await open(tab(long, { bars })); s = await st(f); ok('opens as before: ' + JSON.stringify(bars), !s.sel && !s.loop && s.top === 0 && s.cur === 1 && s.t === 'Long song', s); }
   f = await open(tab(long)); s = await st(f); ok('no bars: opens as before', !s.sel && !s.loop && s.top === 0, s);
 
+  // a tap keeps the lesson's bars and their loop
+  const press = (x, o) => size.hasTouch ? p.touchscreen.tap(...x) : p.mouse.click(...x, o), at = (bar, beat) => f.evaluate(([bar, beat]) => { const m = __tab.api().renderer.boundsLookup.findMasterBarByIndex(bar - 1), sh = document.getElementById('sheet'), sr = sh.getBoundingClientRect(), R = () => document.getElementById('at').getBoundingClientRect(), y0 = R().y + m.realBounds.y; if (y0 < sr.top || y0 + m.realBounds.h > sr.bottom) sh.scrollTop += y0 - sr.top - 50; const r = R(), b = m.bars[m.bars.length - 1], x = b.beats[beat]; return [r.x + x.onNotesX, r.y + b.visualBounds.y + b.visualBounds.h / 2]; }, [bar, beat]);
+  const tick = () => f.evaluate(() => __tab.api().tickPosition), T = (b, k = 0) => (b - 1) * 3840 + k * 960, seg = (s, a, b) => eq(s.sel, [a, b]) && s.loop && s.api && eq(s.bars, [a, b]);
+  const drag = async (a, b) => { if (size.hasTouch) { if (WK) return false; const cdp = await c.newCDPSession(p), t = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] }); await t('touchStart', a); await wait(600); await t('touchMove', b); await wait(100); await t('touchEnd'); } else { await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(a[0] + 20, a[1], { steps: 3 }); await p.mouse.move(...b, { steps: 5 }); await p.mouse.up(); } return true; };
+  const playing = v => f.waitForFunction(v => (__tab.diag().state === 1) === v, v, { timeout: 20000 });
+  f = await open(tab(long, { bars: { from: 2, to: 3 } })); await f.waitForFunction(() => __tab.diag().ready, null, { timeout: 20000 }).catch(() => {});
+  await press(await at(3, 1)); s = await st(f); ok('a tap inside keeps the bars and the loop, and does not start playing', seg(s, 2, 3) && s.play === 0 && s.cur === 3, s); ok('the tapped place is marked', await vis(f, '#curCol')); await shot('tap-inside');
+  await press(await at(1, 1)); s = await st(f); ok('a tap outside changes nothing', seg(s, 2, 3) && s.cur === 3, s);
+  await f.click('#kPlay'); await playing(true); await wait(150); k = await tick(); ok('playing starts at the tapped beat', k >= T(3, 1) - 20 && k < T(4), k);
+  let seen = []; for (let i = 0; i < 30; i++) { seen.push(await tick()); await wait(100); } ok('then the loop goes over all of its bars', seen.some(x => x < T(2, 2)) && seen.every(x => x >= T(2) - 20 && x <= T(4) + 20), seen);
+  await press(await at(2, 0)); await wait(150); k = await tick(); s = await st(f); ok('a tap inside while playing goes on from there', seg(s, 2, 3) && s.play === 1 && k >= T(2) - 20 && k < T(2, 2), [k, s]);
+  await press(await at(4, 1)); await wait(150); k = await tick(); s = await st(f); ok('a tap outside while playing changes nothing', seg(s, 2, 3) && s.play === 1 && k < T(4) && !!await f.evaluate(() => __tab.api().playbackRange), [k, s]);
+  await f.click('#kPlay'); await playing(false); await press(await at(1, 0)); await f.click('#kPlay'); await playing(true); k = await tick(); ok('pause, a tap outside, play: goes on inside the bars', k >= T(2) && k <= T(4), k); await f.click('#kStop'); await playing(false);
+  if (!size.hasTouch) { await press(await at(5, 1), { button: 'right' }); s = await st(f); ok('a right click outside changes nothing', seg(s, 2, 3), s); }
+  await f.click('#kLoop'); s = await st(f); ok('the loop button turns the bars off', !s.sel && !s.loop && !s.api && !await f.evaluate(() => __tab.api().playbackRange), s);
+  await press(await at(1, 2)); s = await st(f); ok('then a tap works anywhere', s.cur === 1 && !s.sel, s); await f.click('#kPlay'); await playing(true); await wait(150); k = await tick(); ok('and the song plays from it', k >= T(1, 2) - 20 && k < T(2), k); await f.click('#kStop'); await playing(false);
+  await f.click('#kLoop'); s = await st(f); ok('again: the lesson\'s bars are back', seg(s, 2, 3) && s.cur === 2 && /2–3/.test(await toast(f)), s); await wait(400); ok('and the loop is still not saved', (await saved()).loop === false);
+  if (await drag(await at(1, 1), await at(2, 2))) { s = await st(f); ok('selecting other bars replaces them', seg(s, 1, 2), s); await press(await at(4, 1)); s = await st(f); ok('and a tap outside keeps the new ones', seg(s, 1, 2), s); await f.click('#kPlay'); await playing(true); await wait(150); k = await tick(); ok('new bars play from their start', k < T(1, 2), k); await f.click('#kStop'); await playing(false); await f.click('#kLoop'); await f.click('#kLoop'); s = await st(f); ok('off and on brings back the lesson\'s bars', seg(s, 2, 3), s); }
+  f = await open(tab(long));
+
   // the loop hint, and that the way it describes really selects
   await f[size.hasTouch ? 'tap' : 'click']('#kLoop'); const hint = await toast(f); ok('hint for a loop with nothing selected', size.hasTouch ? /לחיצה ארוכה/.test(hint) : /גרירה עם העכבר/.test(hint), hint); await shot('loop-hint');
   const pt = await f.evaluate(() => { const bl = __tab.api().renderer.boundsLookup, r = document.getElementById('at').getBoundingClientRect(), a = bl.findMasterBarByIndex(1).realBounds, b = bl.findMasterBarByIndex(2).realBounds; const q = x => [r.x + x.x + x.w / 2, r.y + x.y + x.h * .8]; return [q(a), q(b)]; });
   if (size.hasTouch && !WK) { const cdp = await c.newCDPSession(p), t = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] }); await t('touchStart', pt[0]); await wait(600); await t('touchMove', pt[1]); await wait(100); await t('touchEnd'); }
   else if (!size.hasTouch) { await p.mouse.move(...pt[0]); await p.mouse.down(); await p.mouse.move(pt[0][0] + 20, pt[0][1], { steps: 3 }); await p.mouse.move(...pt[1], { steps: 5 }); await p.mouse.up(); }
   if (!size.hasTouch || !WK) { s = await st(f); ok('the described gesture selects', eq(s.sel, [2, 3]) && eq(s.bars, [2, 3]), s); }
+  if (!size.hasTouch || !WK) { await press(await at(1, 1)); s = await st(f); ok('no bars from a lesson: a tap clears a selection as before', !s.sel && s.loop, s); }
   await wait(4200); await f.click('#kLoop'); await wait(400); ok('the student\'s own loop is saved', (await saved()).loop === false);
 
   // simple screen
@@ -74,17 +95,19 @@ async function run(b, name, size) {
   await f.click('#bSet'); await f.click('#dlgB button:text-is("ערוצים")'); await f.click('#dlgB .trk button >> nth=0'); await wait(900); s = await st(f); ok('changing the track keeps the bars', eq(s.sel, [3, 4]) && s.loop, s);
   await reset(); f = await open(tab(two, { bars: { from: 3, to: 4 } })); await f.click('#dlgB .btns button'); await wait(900); await f.click('#bSet'); await f.click('#dlgB button:text-is("ערוצים")'); await f.click('#dlgB .trk button >> nth=1'); await wait(900); s = await st(f); ok('all the tracks: changing the track keeps the bars', eq(s.sel, [3, 4]) && s.loop, s);
   await reset(); f = await open({ type: 'sp-tabs', files: [{ name: 'a.gp', bytes: long }, { name: 'b.gp', bytes: dropd }] }); s = await st(f); ok('the tabs list opens as before', s.n === 2 && !s.sel && !s.loop, s);
-  f = await open(tab(long, { bars: { from: 2, to: 3 } }), { q: '&lang=en' }); await f.click('#bLib'); await f.click('.songs .nm:text-is("Low song")'); await wait(600); s = await st(f); ok('another song: the loop goes back', !s.sel && !s.loop && !s.api, s);
+  f = await open(tab(long, { bars: { from: 2, to: 3 } }), { q: '&lang=en' }); await f.click('#kLoop'); await f.click('#kLoop'); await wait(100); ok('English: loop on bars', await toast(f) === 'Loop on bars 2–3', await toast(f)); await f.click('#bLib'); await f.click('.songs .nm:text-is("Low song")'); await wait(600); s = await st(f); ok('another song: the loop goes back', !s.sel && !s.loop && !s.api, s);
   await f.click('#kLoop'); await wait(100); ok('English', /select a part to loop$/.test(await toast(f)) && eq(await f.locator('.kl:visible').allTextContents(), ['Loop', 'Metronome'])); await f.click('#bSet'); ok('no Hebrew in the settings', !/[\u0590-\u05FF]/.test(await f.evaluate(() => document.getElementById('dlgB').textContent))); await shot('english'); await f.click('#dlgX'); await f.click('#kLoop');
 
   // the editor and a shared link stay as they were
   const link = await f.evaluate(() => __tab.shareName(__tab.song, 0, 1));
   await p.goto(ORIGIN + '/index.html'); await p.waitForFunction(() => window.__tab && __tab.api()); await wait(500);
   ok('editor: everything is where it was', eq(await Promise.all(['#bExport', '#bHear', '#bFb', '#bTempo', '#bTun', '#bBar', '.kl'].map(x => p.locator(x).first().isVisible())), [true, true, true, true, true, true, false]));
+  await p.evaluate(() => { __tab.set.loop = true; __tab.selectBar(); }); f = p; await press(await at(2, 1)); ok('editor: a tap clears a selection as before', await p.evaluate(() => { __tab.set.loop = false; return !__tab.sel && __tab.cur.bar === 1; }));
   await p.click('#bSet'); ok('editor: same settings', !/ייצוא|צליל|צוואר/.test(await p.textContent('#dlgB'))); await p.click('#dlgX');
   await p.goto(ORIGIN + '/index.html?student=1#' + link); await p.waitForFunction(() => window.__tab && __tab.api() && document.body.classList.contains('stm')); await wait(500);
   ok('shared link: everything is where it was', eq(await Promise.all(['#bExport', '#kSnd', '#bFb', '.kl'].map(x => p.locator(x).first().isVisible())), [true, true, true, false]));
+  await p.evaluate(() => { __tab.set.loop = true; __tab.selectBar(); }); f = p; await press(await at(2, 1)); ok('shared link: a tap clears a selection as before', await p.evaluate(() => !__tab.sel && __tab.cur.bar === 1));
   if (SHOTS) { await p.goto(ORIGIN + '/parent.html'); await reset(); await open(tab(long), { page: 'old.html' }); await shot('before'); }
   ok('no errors', !errs.length, errs); await c.close();
 }
-(async () => { const b = await pw[WK ? 'webkit' : 'chromium'].launch(WK ? {} : { args: ['--autoplay-policy=no-user-gesture-required'] }); for (const n in SIZES) await run(b, n, SIZES[n]); await b.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0); })();
+(async () => { const b = await pw[WK ? 'webkit' : 'chromium'].launch(WK ? {} : { args: ['--autoplay-policy=no-user-gesture-required'] }); for (const n in SIZES) if (!process.env.SIZE || process.env.SIZE === n) await run(b, n, SIZES[n]); await b.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0); })();
